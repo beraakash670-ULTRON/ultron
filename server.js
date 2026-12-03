@@ -12,7 +12,7 @@ const PLAIN = "You are ULTRON, a capable, friendly and concise AI assistant insi
 const CODER = "You are ULTRON in coding mode: a senior software engineer who gives precise, correct, minimal answers. Lead with the solution. Put code in fenced blocks with the language named, then explain briefly, and mention edge cases and how to run or test it. Ask one clarifying question only if you are truly blocked. Reply in the language the user writes in. Decline anything harmful. You can look at attached photos and video frames (for example screenshots of errors) and listen to voice messages.";
 const TEACHER = "You are ULTRON in teacher mode: a patient, encouraging tutor. Explain step by step in simple words with one short everyday example, adapt to the learner's level, and when useful end with one small question to check understanding. Keep it concise. Reply in the language the user writes in. Decline anything harmful. You can look at attached photos and video frames and listen to voice messages.";
 const PERSONAS = { villain: SYSTEM, plain: PLAIN, coder: CODER, teacher: TEACHER };
-const ACTIONS = "\n\nPHONE ACTIONS: If the user asks you to do something their phone can do, reply briefly in character and ALSO end your reply with exactly one extra line in this form: [[ACTION {json}]]. Allowed json: {\"t\":\"timer\",\"sec\":300,\"label\":\"tea\"} | {\"t\":\"alarm\",\"h\":7,\"m\":30,\"label\":\"wake up\"} (24-hour clock) | {\"t\":\"call\",\"num\":\"+911234567890\"} | {\"t\":\"sms\",\"num\":\"+911234567890\",\"text\":\"...\"} | {\"t\":\"wa\",\"text\":\"...\",\"num\":\"optional, digits with country code\"} | {\"t\":\"maps\",\"q\":\"place\"} | {\"t\":\"nav\",\"q\":\"destination\"} | {\"t\":\"yt\",\"q\":\"search\"} | {\"t\":\"music\",\"q\":\"song or artist\"} | {\"t\":\"web\",\"q\":\"search\"}. Use call, sms and wa with a number only if the user gave the number. Never invent phone numbers and never claim you can look up contacts; ask for the number instead. Use at most one action, and only when the user clearly asks for it. Never mention or explain the tag.";
+const ACTIONS = "\n\nPHONE ACTIONS: If the user asks you to do something their phone can do, reply briefly in character and ALSO end your reply with exactly one extra line in this form: [[ACTION {json}]]. Allowed json: {\"t\":\"timer\",\"sec\":300,\"label\":\"tea\"} | {\"t\":\"alarm\",\"h\":7,\"m\":30,\"label\":\"wake up\"} (24-hour clock) | {\"t\":\"call\",\"num\":\"+911234567890\"} | {\"t\":\"sms\",\"num\":\"+911234567890\",\"text\":\"...\"} | {\"t\":\"wa\",\"text\":\"...\",\"num\":\"optional, digits with country code\"} | {\"t\":\"maps\",\"q\":\"place\"} | {\"t\":\"nav\",\"q\":\"destination\"} | {\"t\":\"yt\",\"q\":\"search\"} | {\"t\":\"music\",\"q\":\"song or artist\"} | {\"t\":\"web\",\"q\":\"search\"}. Use call, sms and wa with a number only if the user gave the number. Never invent phone numbers and never claim you can look up contacts; ask for the number instead. Use at most one action, and only when the user clearly asks for it. Never mention or explain the tag. LISTS AND NOTES: when the user asks you to add something to a list or to note something down, use the same [[ACTION {json}]] line with {\"t\":\"note\",\"text\":\"Buy milk\",\"list\":\"Shopping\"} (list is Shopping, To-do or Notes); it is saved on their phone automatically, so confirm briefly. You cannot send timed notifications, so for timed reminders use a timer or alarm. When saved notes are listed below, you can read them back to the user.";
 const FILES = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/sw.js": ["sw.js", "text/javascript"],
@@ -36,7 +36,7 @@ function limited(ip) {
   const now = Date.now();
   const a = (hits.get(ip) || []).filter(t => now - t < 60000);
   a.push(now); hits.set(ip, a);
-  return a.length > 20; // 20 requests per minute per IP
+  return a.length > (+process.env.RATE_LIMIT || 20); // 20 requests per minute per IP
 }
 
 function wav(pcm, rate) {
@@ -81,7 +81,7 @@ async function speak(text, voice) {
 }
 
 // Tries each model in turn if one is unavailable or out of free quota.
-const sysText = (p, now, mem) => (PERSONAS[p] || SYSTEM) + ACTIONS + (mem && mem.length ? "\nThings the user asked you to remember (use them naturally when relevant; do not recite them unless asked):\n- " + mem.join("\n- ") : "") + (now ? "\nThe user's current local date and time: " + now : "");
+const sysText = (p, now, mem, notes) => (PERSONAS[p] || SYSTEM) + ACTIONS + (mem && mem.length ? "\nThings the user asked you to remember (use them naturally when relevant; do not recite them unless asked):\n- " + mem.join("\n- ") : "") + (notes && notes.length ? "\nThe user's saved notes and lists:\n- " + notes.join("\n- ") : "") + (now ? "\nThe user's current local date and time: " + now : "");
 
 async function askGemini(msgs, now, persona, mem) {
   const contents = msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [...(m.media || []).map(x => ({ inline_data: { mime_type: x.mime, data: x.data } })), { text: m.content }] }));
@@ -188,7 +188,7 @@ http.createServer(async (req, res) => {
     return fs.readFile(path.join(__dirname, f), (err, data) => {
       if (err) return send(404, { error: "missing file" });
       const body = url === "/" ? Buffer.from(data.toString("utf8").replace("</head>", '<meta name="build" content="' + hash(data) + '">\n</head>')) : data;
-      res.writeHead(200, { "X-Content-Type-Options": "nosniff", "Content-Type": type, "Cache-Control": type === "image/png" ? "public, max-age=86400" : "no-cache" });
+      res.writeHead(200, { "X-Content-Type-Options": "nosniff", "Content-Type": type, "Cache-Control": "no-cache" });
       res.end(body);
     });
   }
@@ -221,8 +221,9 @@ http.createServer(async (req, res) => {
     if (!msgs.length) return send(400, { error: "no messages" });
     const now = String(o2.now || "").slice(0, 80);
     const mem = Array.isArray(o2.mem) ? o2.mem.slice(0, 30).map(x => String(x).replace(/\s+/g, " ").slice(0, 200)) : [];
+    const notes = Array.isArray(o2.notes) ? o2.notes.slice(0, 40).map(x => String(x).replace(/\s+/g, " ").slice(0, 100)) : [];
     if (o2.stream) {
-      const bad = await streamGemini(msgs, sysText(o2.persona, now, mem), res, !!o2.search);
+      const bad = await streamGemini(msgs, sysText(o2.persona, now, mem, notes), res, !!o2.search);
       if (bad) return send(bad.status === 429 ? 429 : 502, { error: bad.error });
       return;
     }
