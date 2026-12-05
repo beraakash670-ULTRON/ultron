@@ -235,6 +235,55 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
 .act.ok{background:rgba(255,45,74,.12);color:var(--ink);border:1px solid var(--accent);font-weight:600;font-family:inherit;cursor:pointer}
 @media (max-height:640px){#orb{width:min(46vw,190px);height:min(46vw,190px)}}
 @media (prefers-reduced-motion:reduce){#vm *{animation:none!important}}
+.about{display:flex;align-items:center;gap:12px;padding:2px 2px 8px}
+.about img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 14px rgba(255,45,74,.4)}
+.about b{display:block;letter-spacing:.22em}
+.about span{font-size:12px;color:var(--mute)}
+
+/* ---- PATCH 2.0: new look (red and black kept) ---- */
+body{background-image:radial-gradient(900px 420px at 50% -8%,rgba(255,45,74,.16),transparent 65%),radial-gradient(520px 340px at 100% 100%,rgba(255,45,74,.08),transparent 70%),linear-gradient(rgba(255,45,74,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,45,74,.035) 1px,transparent 1px);background-size:auto,auto,34px 34px,34px 34px}
+header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ver{font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--accent);border:1px solid rgba(255,45,74,.55);border-radius:6px;padding:3px 5px;margin-left:2px;flex:none}
+.st{font-family:ui-monospace,Menlo,Consolas,monospace}
+.seg{display:flex;align-items:center;border:1px solid rgba(255,45,74,.28);border-radius:999px;background:rgba(255,255,255,.035);overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;width:40px;height:36px;padding:0;margin:0}
+.seg button+button{border-left:1px solid rgba(255,255,255,.08)}
+.seg button.on{background:rgba(255,45,74,.2);color:var(--accent);box-shadow:inset 0 0 12px rgba(255,45,74,.35)}
+.hb{gap:8px}
+.m.user{border-radius:18px 18px 4px 18px}
+.m.bot{border-radius:18px 18px 18px 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.card{border-radius:14px;position:relative}
+.card::before,.card::after{content:"";position:absolute;width:10px;height:10px;border:1.5px solid var(--accent);opacity:.85;pointer-events:none}
+.card::before{top:6px;right:6px;border-left:0;border-bottom:0;border-top-right-radius:4px}
+.card::after{bottom:6px;left:6px;border-right:0;border-top:0;border-bottom-left-radius:4px}
+#bar{background:rgba(10,5,7,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-color:rgba(255,45,74,.3)}
+#go{box-shadow:0 0 20px rgba(255,45,74,.5)}
+#menu .sheet,#wn .sheet{border-radius:22px 22px 0 0;gap:10px}
+#menu .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#menu .tiles button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:14px;text-align:left}
+#menu .tiles svg.i,#menu .rows svg.i,#m-vm svg.i{width:20px;height:20px;color:var(--accent)}
+#menu .tiles svg.i{margin-bottom:4px}
+#menu .tiles b{font-size:14px;font-weight:700}
+#menu .tiles span{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute)}
+#menu .tiles button.on{border-color:rgba(255,45,74,.7);background:linear-gradient(160deg,rgba(255,45,74,.16),var(--bg) 70%)}
+#menu .tiles button.on span{color:var(--accent)}
+#menu .rows{display:flex;flex-direction:column;gap:6px}
+#menu .rows button{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px}
+#menu .rows em{margin-left:auto;font:12px ui-monospace,Menlo,Consolas,monospace;font-style:normal;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+#menu #clr{color:#ff7a8c;border-color:rgba(255,45,74,.35)}
+#m-vm.wide{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;border:0;background:linear-gradient(135deg,#ff2d4a,#a50f2a);color:#14070a;box-shadow:0 0 24px rgba(255,45,74,.35)}
+#m-vm.wide svg.i{color:#14070a;width:24px;height:24px}
+#m-vm.wide b{font-size:16px;font-weight:800}
+#m-vm.wide span{flex-basis:100%;font-size:12px;margin:-6px 0 0 36px;opacity:.8}
+#wn{position:fixed;inset:0;z-index:16;background:rgba(0,0,0,.62);display:flex;align-items:flex-end}
+#wn[hidden]{display:none}
+#wn h3{margin:0;font:700 13px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:var(--accent)}
+#wn ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+#wn li{padding:10px 12px;border-left:2px solid var(--accent);background:rgba(255,255,255,.03);border-radius:0 10px 10px 0;font-size:14px;color:var(--mute)}
+#wn li b{color:var(--ink)}
+#wn #wnx{background:linear-gradient(135deg,#ff2d4a,#a50f2a);color:#14070a;font-weight:800;border:0;text-align:center;box-shadow:0 0 20px rgba(255,45,74,.4)}
+@media (max-width:440px){.st{display:none}}
+@media (max-width:370px){.ver{display:none}.seg button{width:34px}.hb{gap:6px}}
 </style>
 </head>
 <body>
@@ -243,9 +292,9 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
 <header>
   <div class="eye"></div>
   <img id="ha" class="av" hidden alt="">
-  <h1>ULTRON</h1>
+  <h1>ULTRON</h1><span class="ver">2.0</span>
   <span class="st" id="st">ONLINE</span>
-  <div class="hb"><button class="ghost" id="vo" type="button" aria-label="Voice on or off"><svg class="i" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button><button class="ghost" id="vc" type="button" aria-label="Change voice"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button class="ghost" id="hf" type="button" aria-label="Hands-free: say Hey ULTRON"><svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.8"/><rect x="17" y="14" width="4" height="6" rx="1.8"/></svg></button><button class="ghost" id="mn" type="button" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
+  <div class="hb"><div class="seg"><button class="ghost" id="vo" type="button" aria-label="Voice on or off"><svg class="i" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button><button class="ghost" id="vc" type="button" aria-label="Change voice"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button class="ghost" id="hf" type="button" aria-label="Hands-free: say Hey ULTRON"><svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.8"/><rect x="17" y="14" width="4" height="6" rx="1.8"/></svg></button></div><button class="ghost" id="mn" type="button" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
 </header>
 <div id="log">
   <div id="hero">
@@ -265,18 +314,33 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
 <button id="down" type="button" hidden aria-label="Scroll to latest"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
 <div id="menu" hidden><div class="sheet">
-  <button id="m-vm" type="button">Voice mode</button>
-  <button id="m-persona" type="button"></button>
-  <button id="m-search" type="button"></button>
-  <button id="m-lang" type="button"></button>
-  <button id="m-size" type="button"></button>
-  <button id="m-mem" type="button"></button>
-  <button id="m-notes" type="button"></button>
-  <button id="m-chats" type="button"></button>
-  <button id="m-new" type="button">New chat</button>
-  <button id="m-export" type="button">Export chat as text</button>
-  <button id="clr" type="button">Clear chat</button>
+  <div class="about"><img src="icon-192.png?v=eye1" alt=""><div><b>ULTRON</b><span id="ab"></span></div></div>
+  <button id="m-vm" class="wide" type="button">Voice mode</button>
+  <div class="tiles">
+    <button id="m-persona" type="button"></button>
+    <button id="m-search" type="button"></button>
+    <button id="m-lang" type="button"></button>
+    <button id="m-size" type="button"></button>
+  </div>
+  <div class="rows">
+    <button id="m-mem" type="button"></button>
+    <button id="m-notes" type="button"></button>
+    <button id="m-chats" type="button"></button>
+    <button id="m-new" type="button">New chat</button>
+    <button id="m-export" type="button">Export chat as text</button>
+    <button id="clr" type="button">Clear chat</button>
+  </div>
   <button id="m-close" type="button">Close</button>
+</div></div>
+<div id="wn" hidden><div class="sheet">
+  <h3>PATCH 2.0 · NEW LOOK</h3>
+  <ul>
+    <li><b>One control pill</b> in the header: speaker, voice and hands-free together.</li>
+    <li><b>New menu</b> with setting tiles that show their state at a glance.</li>
+    <li><b>Sharper look</b>: HUD-style cards, glass chat bubbles and a glowing composer.</li>
+    <li><b>Tap the ULTRON name</b> in the menu any time to see this card again.</li>
+  </ul>
+  <button id="wnx" type="button">Got it</button>
 </div></div>
 <div id="vm" hidden data-s="idle">
   <div class="vmtop"><span>VOICE MODE</span><button id="vmx" type="button" aria-label="Close voice mode">✕</button></div>
@@ -748,6 +812,14 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
   ICON.globe=SV('<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>');
   ICON.wave=SV('<line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/>');
   ICON.note=SV('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/>');
+  ICON.user=SV('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>');
+  ICON.search=SV('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>');
+  ICON.type=SV('<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>');
+  ICON.mark=SV('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>');
+  ICON.chat=SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+  ICON.plus=SV('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>');
+  ICON.down=SV('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>');
+  ICON.trash=SV('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>');
   ICON.clock=SV('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>');
   [["wave","Voice mode","Talk, ULTRON answers aloud",openVM],
    ["cam","Show me","Photo or video",function(){$("att").click()}],
@@ -775,6 +847,7 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
     }else{hfStop();cmdMode=false;try{if(wl)wl.release()}catch(e){}wl=null}
   };
   var curBuild=(document.querySelector('meta[name="build"]')||{}).content||"";
+  $("ab").textContent="Build "+(curBuild||"unknown").slice(0,7);
   var latest="",dismissed="";
   function checkBuild(j){if(j&&j.build){latest=j.build;if(curBuild&&j.build!==curBuild&&j.build!==dismissed)$("upd").hidden=false}}
   $("ux").onclick=function(){dismissed=latest;$("upd").hidden=true};
@@ -905,13 +978,15 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
     });
   }
   function syncMenu(){
-    $("m-persona").textContent="Personality: "+(PN[cfg.persona]||"Villain");
-    $("m-search").textContent="Live web search: "+(cfg.search===false?"Off":"On");
-    $("m-lang").textContent="Hands-free language: "+(cfg.lang==="hi-IN"?"Hindi":"English (India)");
-    $("m-size").textContent="Text size: "+SZ[cfg.size||"m"];
-    $("m-mem").textContent="Memory ("+mem.length+")";
-    $("m-notes").textContent="Notes ("+notes.length+")";
-    $("m-chats").textContent="Past chats ("+chats.length+")";
+    function T(id,ic,title,val,on){var e=$(id);e.innerHTML=ICON[ic]+"<b>"+title+"</b><span>"+val+"</span>";e.classList.toggle("on",!!on)}
+    function R(id,ic,title,n){$(id).innerHTML=ICON[ic]+'<span class="rt">'+title+"</span>"+(n==null?"":"<em>"+n+"</em>")}
+    $("m-vm").innerHTML=ICON.wave+"<b>Voice mode</b><span>Talk. ULTRON answers aloud.</span>";
+    T("m-persona","user","Personality",PN[cfg.persona]||"Villain",false);
+    T("m-search","search","Live search",cfg.search===false?"Off":"On",cfg.search!==false);
+    T("m-lang","globe","Hands-free",cfg.lang==="hi-IN"?"Hindi":"English (IN)",false);
+    T("m-size","type","Text size",SZ[cfg.size||"m"],false);
+    R("m-mem","mark","Memory",mem.length);R("m-notes","note","Notes",notes.length);R("m-chats","chat","Past chats",chats.length);
+    R("m-new","plus","New chat");R("m-export","down","Export chat as text");R("clr","trash","Clear chat");
   }
   $("mn").onclick=function(){syncMenu();$("menu").hidden=false};
   $("m-close").onclick=function(){$("menu").hidden=true};
@@ -952,6 +1027,12 @@ header::after{opacity:.85;background:linear-gradient(90deg,transparent,rgba(255,
   };
   render();
   (function(){var h=new Date().getHours(),g=h<5?"Burning the midnight oil":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night",p=document.querySelector("#hero p");if(p)p.textContent=g+". Type, speak, or show me something."})();
+  var PATCH="2.0";
+  function wnClose(){$("wn").hidden=true;try{localStorage.setItem("ultron:patch",PATCH)}catch(e){}}
+  $("wnx").onclick=wnClose;$("wn").onclick=function(e){if(e.target===this)wnClose()};
+  document.querySelector(".about").onclick=function(){$("menu").hidden=true;$("wn").hidden=false};
+  var seenPatch="";try{seenPatch=localStorage.getItem("ultron:patch")||""}catch(e){}
+  if(seenPatch!==PATCH)setTimeout(function(){if(!vmOn&&$("lock").hidden&&$("vm").hidden)$("wn").hidden=false},1300);
   var qp=new URLSearchParams(location.search),shared=[qp.get("title"),qp.get("text"),qp.get("url")].filter(Boolean).join("\n");
   if(qp.get("new")&&hist.length)newChat();
   if(qp.get("voice"))setTimeout(openVM,900);
