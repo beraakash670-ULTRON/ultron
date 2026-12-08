@@ -284,15 +284,62 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
 #wn #wnx{background:linear-gradient(135deg,#ff2d4a,#a50f2a);color:#14070a;font-weight:800;border:0;text-align:center;box-shadow:0 0 20px rgba(255,45,74,.4)}
 @media (max-width:440px){.st{display:none}}
 @media (max-width:370px){.ver{display:none}.seg button{width:34px}.hb{gap:6px}}
+
+/* ===== PATCH 3.0 · NEURAL ===== */
+:root{--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+html.nofx #fx{display:none}
+header,#log,#tray,#bar{position:relative;z-index:1}
+html.nofx *,html.nofx *::before,html.nofx *::after{animation:none!important}
+body::after{content:"";position:fixed;inset:5px;z-index:4;pointer-events:none;opacity:.6;background:linear-gradient(var(--accent),var(--accent)) 0 0/18px 1px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 0/1px 18px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 0/18px 1px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 0/1px 18px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 100%/18px 1px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 100%/1px 18px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 100%/18px 1px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 100%/1px 18px no-repeat}
+html::after{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.card span,#hero p,.chip,.cp,.srcs,.vmtop,#vms,#menu .tiles span,#menu .rows em{font-family:var(--mono)}
+#hero p{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+.card span{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase}
+#hero .chip,#chips .chip{font-size:11.5px;letter-spacing:.03em}
+.cp{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14px}
+.m.bot::before{content:"ULTRON ▸ RESPONSE";display:block;font:600 9.5px/1 var(--mono);letter-spacing:.24em;color:var(--accent);opacity:.9;margin:0 0 9px}
+.m.bot.think::before{content:"ULTRON ▸ PROCESSING"}
+.m.bot.err::before{content:"ULTRON ▸ ALERT"}
+.m.bot.live .tx::after{content:"▍";color:var(--accent);margin-left:2px;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:0}}
+#hero .w{animation:flick 7s infinite}
+@keyframes flick{0%,93%,100%{opacity:1}94%{opacity:.55}95%{opacity:1}97%{opacity:.7}98%{opacity:1}}
+.holo{display:table;margin:0 auto 14px;position:relative}
+.holo .face{margin:0}
+.holo::after{content:"";position:absolute;inset:0;border-radius:24px;background:linear-gradient(180deg,transparent 0 42%,rgba(255,45,74,.32) 50%,transparent 58% 100%) 0 0/100% 250%;animation:holoScan 3.4s linear infinite;mix-blend-mode:screen;pointer-events:none}
+@keyframes holoScan{0%{background-position:0 130%}100%{background-position:0 -30%}}
+.holo:has(> .face[hidden]){display:none}
+.hud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px}
+.hud span{font:600 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--mute);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:5px 8px;display:inline-flex;align-items:center;gap:6px}
+.hud span::before{content:"";width:6px;height:6px;border-radius:50%;background:#4a3a3e}
+.hud span.on{color:var(--ink);border-color:rgba(255,45,74,.4)}
+.hud span.on::before{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+#orb::before,#orb::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+#orb::before{inset:-24px;border:1px dashed rgba(255,45,74,.4);animation:vmSpin 16s linear infinite}
+#orb::after{inset:-40px;border:1px dotted rgba(255,45,74,.28);animation:vmSpin 26s linear infinite reverse}
+#vm[data-s=think] #orb::before{animation-duration:3.5s}
+#vm[data-s=listen] #orb::after{border-color:rgba(255,45,74,.55)}
+#bar:focus-within{border-color:rgba(255,45,74,.85);box-shadow:0 0 0 1px rgba(255,45,74,.25),0 0 22px rgba(255,45,74,.22)}
+#boot{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(500px 400px at 50% 40%,rgba(255,45,74,.2),transparent 70%),#030102;transition:opacity .35s}
+#boot.on{display:flex}
+#boot.out{opacity:0;pointer-events:none}
+#boot img{width:min(36vw,150px);border-radius:50%;box-shadow:0 0 50px rgba(255,45,74,.5);animation:bootEye 1.2s ease-out both}
+@keyframes bootEye{0%{transform:scale(.4);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+#bt{margin:0;font:600 11px/1.9 var(--mono);letter-spacing:.14em;color:var(--accent);min-height:5.8em;text-align:left;white-space:pre}
+@media (max-height:640px){#orb::before{inset:-16px}#orb::after{inset:-28px}}
 </style>
 </head>
 <body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="boot" aria-hidden="true"><img src="icon-512.png?v=eye1" alt=""><pre id="bt"></pre></div>
 <div id="upd" role="status" hidden><span>A new version of ULTRON is ready.</span><button id="ub" type="button">Update</button><button id="ux" type="button" aria-label="Dismiss">✕</button></div>
 <div id="lock" hidden><div class="lk"><div class="w">ULTRON</div><p>Enter your access code</p><input id="lc" type="password" autocomplete="off" aria-label="Access code"><div id="le"></div><button id="lb" type="button">UNLOCK</button><button id="lx" type="button">Not now</button></div></div>
 <header>
   <div class="eye"></div>
   <img id="ha" class="av" hidden alt="">
-  <h1>ULTRON</h1><span class="ver">2.0</span>
+  <h1>ULTRON</h1><span class="ver">3.0</span>
   <span class="st" id="st">ONLINE</span>
   <div class="hb"><div class="seg"><button class="ghost" id="vo" type="button" aria-label="Voice on or off"><svg class="i" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button><button class="ghost" id="vc" type="button" aria-label="Change voice"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button class="ghost" id="hf" type="button" aria-label="Hands-free: say Hey ULTRON"><svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.8"/><rect x="17" y="14" width="4" height="6" rx="1.8"/></svg></button></div><button class="ghost" id="mn" type="button" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button></div>
 </header>
@@ -301,6 +348,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
     <img id="hface" class="face" hidden alt="">
     <div class="w">ULTRON</div>
     <p>Type, speak, or show me photos and videos.</p>
+    <div class="hud" id="hud"></div>
     <div class="cards" id="cards"></div>
     <div class="chips" id="chips"></div>
   </div>
@@ -326,6 +374,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
     <button id="m-mem" type="button"></button>
     <button id="m-notes" type="button"></button>
     <button id="m-chats" type="button"></button>
+    <button id="m-fx" type="button"></button>
     <button id="m-new" type="button">New chat</button>
     <button id="m-export" type="button">Export chat as text</button>
     <button id="clr" type="button">Clear chat</button>
@@ -333,12 +382,12 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
   <button id="m-close" type="button">Close</button>
 </div></div>
 <div id="wn" hidden><div class="sheet">
-  <h3>PATCH 2.0 · NEW LOOK</h3>
+  <h3>PATCH 3.0 · NEURAL</h3>
   <ul>
-    <li><b>One control pill</b> in the header: speaker, voice and hands-free together.</li>
-    <li><b>New menu</b> with setting tiles that show their state at a glance.</li>
-    <li><b>Sharper look</b>: HUD-style cards, glass chat bubbles and a glowing composer.</li>
-    <li><b>Tap the ULTRON name</b> in the menu any time to see this card again.</li>
+    <li><b>Neural background</b>: a living network behind the chat. Switch it off with Effects in the menu.</li>
+    <li><b>Boot sequence and live readouts</b>: core, search, voice and memory status on the welcome screen.</li>
+    <li><b>HUD details</b>: corner brackets, scanlines, a hologram sweep on the face and a typing cursor while ULTRON writes.</li>
+    <li><b>Voice mode</b> now has orbiting rings around the eye.</li>
   </ul>
   <button id="wnx" type="button">Got it</button>
 </div></div>
@@ -689,7 +738,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
     }
   }
   function fill(d,s){
-    var tx=d.querySelector(".tx");tx.textContent="";md(tx,s);
+    d.classList.remove("live");var tx=d.querySelector(".tx");tx.textContent="";md(tx,s);
     var b=document.createElement("button");b.type="button";b.className="cp";b.textContent="Copy";
     b.onclick=function(){
       (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(function(){b.textContent="Copied ✓"},function(){b.textContent="Press and hold the text to copy"});
@@ -785,7 +834,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
       var ct=res.headers.get("content-type")||"",full="";
       if(ct.indexOf("ndjson")>=0){
         var rs=await readStream(res,function(tx){
-          clearInterval(tk);el.classList.remove("think");
+          clearInterval(tk);el.classList.remove("think");el.classList.add("live");
           var d=el.querySelector(".tx");d.textContent="";md(d,tx.replace(/\[\[ACTION[\s\S]*$/,"").replace(/\[{1,2}(?:A(?:C(?:T(?:I(?:O(?:N)?)?)?)?)?)?$/,"").replace(/`{1,2}$/,"").trim());
           if(el.offsetHeight<=log.clientHeight*.8)log.scrollTop=log.scrollHeight;
         });
@@ -798,7 +847,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
       if(el.offsetHeight>log.clientHeight*.8)el.scrollIntoView({block:"start"});else log.scrollTop=log.scrollHeight;
       hist.push({role:"assistant",content:out});save();setTimeout(rg,50,true);
     }catch(e){
-      clearInterval(tk);el.classList.remove("think");el.classList.add("err");
+      clearInterval(tk);el.classList.remove("think");el.classList.remove("live");el.classList.add("err");
       var msg=stopped?"Stopped.":stalled?"The connection stalled. Tap Retry.":e&&e.code==="rate_limited"?"Free AI limit reached. If it’s the daily limit, it resets in about "+ptReset()+" (midnight Pacific time). A per-minute limit clears in about a minute.":e&&e.code==="auth"?"An access code is needed. Tap Retry to enter it.":e&&e.code==="big"?"That is too much to send at once. Try fewer or shorter attachments.":!navigator.onLine?"You’re offline. Check your connection.":"ULTRON’s server didn’t respond. It may be waking up, so try again in a minute.";
       if(e&&e.detail)msg+="\n("+String(e.detail).slice(0,120)+")";
       el.querySelector(".tx").textContent=msg;
@@ -819,6 +868,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
   ICON.chat=SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
   ICON.plus=SV('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>');
   ICON.down=SV('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>');
+  ICON.bolt=SV('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>');
   ICON.trash=SV('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>');
   ICON.clock=SV('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>');
   [["wave","Voice mode","Talk, ULTRON answers aloud",openVM],
@@ -986,7 +1036,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
     T("m-lang","globe","Hands-free",cfg.lang==="hi-IN"?"Hindi":"English (IN)",false);
     T("m-size","type","Text size",SZ[cfg.size||"m"],false);
     R("m-mem","mark","Memory",mem.length);R("m-notes","note","Notes",notes.length);R("m-chats","chat","Past chats",chats.length);
-    R("m-new","plus","New chat");R("m-export","down","Export chat as text");R("clr","trash","Clear chat");
+    R("m-fx","bolt","Effects",cfg.fx===false?"Off":"On");R("m-new","plus","New chat");R("m-export","down","Export chat as text");R("clr","trash","Clear chat");hudDraw();
   }
   $("mn").onclick=function(){syncMenu();$("menu").hidden=false};
   $("m-close").onclick=function(){$("menu").hidden=true};
@@ -995,6 +1045,7 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
   $("m-search").onclick=function(){cfg.search=(cfg.search===false);saveCfg();syncMenu()};
   $("m-size").onclick=function(){cfg.size=SORD[(SORD.indexOf(cfg.size||"m")+1)%SORD.length];saveCfg();applySize();syncMenu()};
   $("m-mem").onclick=memPanel;
+  $("m-fx").onclick=function(){cfg.fx=(cfg.fx===false);saveCfg();fxApply();syncMenu()};
   $("m-notes").onclick=notesPanel;
   $("m-vm").onclick=openVM;
   $("m-chats").onclick=chatsPanel;
@@ -1026,8 +1077,63 @@ header{background:rgba(8,4,6,.72);backdrop-filter:blur(12px);-webkit-backdrop-fi
     talk("Voice "+(vIdx+1)+". Tremble, little human.");
   };
   render();
+  // ---- Patch 3.0 NEURAL: background network, boot sequence, live readouts, hologram ----
+  var fxCv=$("fx"),fxCx=fxCv.getContext("2d"),fxP=[],fxW=0,fxH=0,fxRaf=0,fxT=0,reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  function fxOn(){return cfg.fx!==false&&!reduce.matches&&!document.hidden&&!(navigator.deviceMemory&&navigator.deviceMemory<=2)}
+  function fxSize(){
+    var d=Math.min(window.devicePixelRatio||1,1.5);fxW=innerWidth;fxH=innerHeight;
+    fxCv.width=Math.round(fxW*d);fxCv.height=Math.round(fxH*d);fxCx.setTransform(d,0,0,d,0,0);
+    var n=Math.max(16,Math.min(44,Math.floor(fxW*fxH/20000)));
+    while(fxP.length<n)fxP.push({x:Math.random()*fxW,y:Math.random()*fxH,vx:(Math.random()-.5)*.28,vy:(Math.random()-.5)*.28,r:Math.random()*1.4+.6});
+    fxP.length=n;
+  }
+  function fxFrame(t){
+    fxRaf=0;if(!fxOn())return;
+    fxRaf=requestAnimationFrame(fxFrame);
+    if(t-fxT<33)return;fxT=t;
+    fxCx.clearRect(0,0,fxW,fxH);
+    var i,j,a,b,dx,dy,d;
+    for(i=0;i<fxP.length;i++){a=fxP[i];a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>fxW)a.vx*=-1;if(a.y<0||a.y>fxH)a.vy*=-1}
+    for(i=0;i<fxP.length;i++){
+      a=fxP[i];
+      for(j=i+1;j<fxP.length;j++){b=fxP[j];dx=a.x-b.x;dy=a.y-b.y;d=dx*dx+dy*dy;
+        if(d<14400){fxCx.strokeStyle="rgba(255,45,74,"+((1-d/14400)*.2).toFixed(3)+")";fxCx.lineWidth=1;fxCx.beginPath();fxCx.moveTo(a.x,a.y);fxCx.lineTo(b.x,b.y);fxCx.stroke()}}
+      fxCx.fillStyle="rgba(255,90,110,.55)";fxCx.beginPath();fxCx.arc(a.x,a.y,a.r,0,6.283);fxCx.fill();
+    }
+  }
+  function fxApply(){
+    document.documentElement.classList.toggle("nofx",cfg.fx===false||reduce.matches);
+    if(fxOn()){if(!fxRaf)fxRaf=requestAnimationFrame(fxFrame)}
+    else{if(fxRaf){cancelAnimationFrame(fxRaf);fxRaf=0}fxCx.clearRect(0,0,fxW,fxH)}
+  }
+  fxSize();fxApply();
+  addEventListener("resize",function(){fxSize();fxApply()});
+  document.addEventListener("visibilitychange",fxApply);
+  if(reduce.addEventListener)reduce.addEventListener("change",fxApply);
+  function hudDraw(){
+    var h=$("hud");if(!h)return;h.textContent="";
+    function tag(s,on){var e=document.createElement("span");e.className=on?"on":"";e.textContent=s;h.appendChild(e)}
+    tag("CORE "+(navigator.onLine?"ONLINE":"OFFLINE"),navigator.onLine);
+    tag("SEARCH "+(cfg.search===false?"OFF":"LIVE"),cfg.search!==false);
+    tag("VOICE "+(!voiceOn?"MUTED":vIdx<PRESETS.length?"STUDIO":"PHONE"),voiceOn);
+    tag("MEM "+mem.length,mem.length>0);
+  }
+  hudDraw();addEventListener("online",hudDraw);addEventListener("offline",hudDraw);
+  ["vo","vc"].forEach(function(i){$(i).addEventListener("click",function(){setTimeout(hudDraw,60)})});
+  (function(){var f=$("hface"),w=document.createElement("div");w.className="holo";f.parentNode.insertBefore(w,f);w.appendChild(f)})();
+  (function(){
+    var bt=$("boot"),q=new URLSearchParams(location.search),seen=false;
+    try{seen=sessionStorage.getItem("ultron:booted")==="1"}catch(e){}
+    if(seen||!fxOn()||q.get("voice")||q.get("mic")||q.get("new"))return;
+    try{sessionStorage.setItem("ultron:booted","1")}catch(e){}
+    var L=["NEURAL INTERFACE v3.0","> LINKING CORE ........ OK","> VOICE ENGINE ....... OK","> SEARCH GRID ........ OK","> ULTRON ONLINE"],i=0,out=$("bt");
+    bt.classList.add("on");
+    function done(){bt.classList.add("out");setTimeout(function(){bt.classList.remove("on","out")},380)}
+    bt.onclick=done;
+    (function next(){if(i<L.length){out.textContent+=(i?"\n":"")+L[i++];setTimeout(next,170)}else setTimeout(done,380)})();
+  })();
   (function(){var h=new Date().getHours(),g=h<5?"Burning the midnight oil":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night",p=document.querySelector("#hero p");if(p)p.textContent=g+". Type, speak, or show me something."})();
-  var PATCH="2.0";
+  var PATCH="3.0";
   function wnClose(){$("wn").hidden=true;try{localStorage.setItem("ultron:patch",PATCH)}catch(e){}}
   $("wnx").onclick=wnClose;$("wn").onclick=function(e){if(e.target===this)wnClose()};
   document.querySelector(".about").onclick=function(){$("menu").hidden=true;$("wn").hidden=false};
