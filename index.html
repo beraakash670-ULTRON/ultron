@@ -329,12 +329,68 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
 @keyframes bootEye{0%{transform:scale(.4);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
 #bt{margin:0;font:600 11px/1.9 var(--mono);letter-spacing:.14em;color:var(--accent);min-height:5.8em;text-align:left;white-space:pre}
 @media (max-height:640px){#orb::before{inset:-16px}#orb::after{inset:-28px}}
+
+/* ---- Accounts ---- */
+#auth{position:fixed;inset:0;z-index:26;display:flex;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px));background:radial-gradient(700px 520px at 50% 28%,rgba(255,45,74,.2),transparent 70%),#050304;overflow-y:auto}
+#auth[hidden]{display:none}
+.ab{width:100%;max-width:360px;text-align:center;display:flex;flex-direction:column;gap:12px;margin:auto}
+.aeye{width:92px;height:92px;border-radius:50%;margin:0 auto;box-shadow:0 0 50px rgba(255,45,74,.45);animation:breathe 4.5s ease-in-out infinite}
+.ab h2{margin:2px 0 0;letter-spacing:.3em;font-size:26px;color:var(--accent);text-shadow:0 0 22px rgba(255,45,74,.55);font-weight:800}
+#aq{margin:0 0 4px;color:var(--mute);font-size:14px}
+#gbox{min-height:44px;display:flex;justify-content:center;align-items:center;color:var(--mute);font-size:13px}
+#gbox[hidden],#phone[hidden],#adiv[hidden],#acode[hidden]{display:none}
+.adiv{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px;letter-spacing:.2em}
+.adiv::before,.adiv::after{content:"";flex:1;height:1px;background:var(--line)}
+#phone{display:flex;flex-direction:column;gap:10px}
+.prow{display:flex;gap:8px}
+#pcc{flex:0 0 104px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 6px;font-size:15px}
+#pnum,#pc{flex:1;min-width:0;width:100%;box-sizing:border-box;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+#pc{text-align:center;letter-spacing:.3em}
+#pnum:focus,#pc:focus{border-color:var(--accent)}
+#psend,#pverify{background:linear-gradient(180deg,#ff3b57,#d6152f);color:#fff;border:0;border-radius:12px;padding:13px;font-weight:700;letter-spacing:.06em;font-size:15px}
+#psend:disabled,#pverify:disabled{opacity:.55}
+#pcode{display:flex;flex-direction:column;gap:10px}
+#pcode[hidden],#psend[hidden]{display:none}
+.lnk{background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px}
+.lnk:disabled{opacity:.6;text-decoration:none}
+#aerr{min-height:20px;color:var(--accent);font-size:13px}
+.acct{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:2px 0 8px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.acct[hidden]{display:none}
+.av2{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#050304;display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;flex:none}
+.av2 img{width:100%;height:100%;object-fit:cover}
+.who{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}
+.who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet #aout{width:auto;padding:8px 12px;font-size:13px;text-align:center;border-radius:10px}
 </style>
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="boot" aria-hidden="true"><img src="icon-512.png?v=eye1" alt=""><pre id="bt"></pre></div>
 <div id="upd" role="status" hidden><span>A new version of ULTRON is ready.</span><button id="ub" type="button">Update</button><button id="ux" type="button" aria-label="Dismiss">✕</button></div>
+<div id="auth" hidden>
+  <div class="ab">
+    <img class="aeye" src="icon-512.png?v=eye1" alt="">
+    <h2>ULTRON</h2>
+    <p id="aq">Sign in or create your account</p>
+    <div id="gbox"></div>
+    <div class="adiv" id="adiv"><span>OR</span></div>
+    <div id="phone">
+      <div class="prow">
+        <select id="pcc" aria-label="Country code"><option value="+91">IN +91</option><option value="+1">US/CA +1</option><option value="+44">UK +44</option><option value="+61">AU +61</option><option value="+971">AE +971</option><option value="+65">SG +65</option><option value="+92">PK +92</option><option value="+880">BD +880</option><option value="+977">NP +977</option><option value="+94">LK +94</option><option value="+49">DE +49</option><option value="+33">FR +33</option><option value="+81">JP +81</option><option value="+55">BR +55</option></select>
+        <input id="pnum" type="tel" inputmode="numeric" placeholder="Phone number" autocomplete="tel-national">
+      </div>
+      <button id="psend" type="button">Send code</button>
+      <div id="pcode" hidden>
+        <input id="pc" inputmode="numeric" maxlength="8" placeholder="Enter the code" autocomplete="one-time-code">
+        <button id="pverify" type="button">Verify and continue</button>
+        <button id="presend" type="button" class="lnk">Resend code</button>
+      </div>
+    </div>
+    <div id="aerr" role="alert"></div>
+    <button id="acode" class="lnk" type="button" hidden>Use access code instead</button>
+  </div>
+</div>
 <div id="lock" hidden><div class="lk"><div class="w">ULTRON</div><p>Enter your access code</p><input id="lc" type="password" autocomplete="off" aria-label="Access code"><div id="le"></div><button id="lb" type="button">UNLOCK</button><button id="lx" type="button">Not now</button></div></div>
 <header>
   <div class="eye"></div>
@@ -363,6 +419,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
 </div>
 <div id="menu" hidden><div class="sheet">
   <div class="about"><img src="icon-192.png?v=eye1" alt=""><div><b>ULTRON</b><span id="ab"></span></div></div>
+  <div id="acct" class="acct" hidden><div id="av2" class="av2"></div><div class="who"><b id="an"></b><span id="ae"></span></div><button id="aout" type="button">Sign out</button></div>
   <button id="m-vm" class="wide" type="button">Voice mode</button>
   <div class="tiles">
     <button id="m-persona" type="button"></button>
@@ -382,8 +439,10 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   <button id="m-close" type="button">Close</button>
 </div></div>
 <div id="wn" hidden><div class="sheet">
-  <h3>PATCH 3.0 · NEURAL</h3>
+  <h3>PATCH 4.0 · ACCOUNTS</h3>
   <ul>
+    <li><b>Sign in with Google or your phone number</b>. Your account shows at the top of the menu, with Sign out.</li>
+    <li><b>Private by default</b>: chats, notes and memory stay on this phone, and a different account starts clean.</li>
     <li><b>Neural background</b>: a living network behind the chat. Switch it off with Effects in the menu.</li>
     <li><b>Boot sequence and live readouts</b>: core, search, voice and memory status on the welcome screen.</li>
     <li><b>HUD details</b>: corner brackets, scanlines, a hologram sweep on the face and a typing cursor while ULTRON writes.</li>
@@ -404,6 +463,13 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
 (function(){
   var KEY="ultron:chat",CK="ultron:code",code="";
   try{code=localStorage.getItem(CK)||""}catch(e){}
+  var SK="ultron:session",UK="ultron:user",UID="ultron:uid",session="",user=null,authCfg=null,authWait=null,gInit=false,gsiP=null,resendT=0;
+  try{session=localStorage.getItem(SK)||"";user=JSON.parse(localStorage.getItem(UK)||"null")}catch(e){}
+  var _fetch=window.fetch.bind(window);
+  window.fetch=function(u,o){
+    if(session&&typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"){o=o||{};var h=o.headers||{};if(typeof h==="object"&&!(h instanceof Headers)){o=Object.assign({},o,{headers:Object.assign({},h,{Authorization:"Bearer "+session})})}}
+    return _fetch(u,o);
+  };
   var IDEAS=["Explain black holes simply","Add milk to my shopping list","Write a Python script to rename files","Give me a bold startup idea"];
   var $=function(i){return document.getElementById(i)};
   var SV=function(p){return'<svg class="i" viewBox="0 0 24 24">'+p+'</svg>'};
@@ -758,12 +824,86 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
       i.onkeydown=function(e){if(e.key==="Enter")$("lb").onclick()};
     });
   }
+  // ---- Accounts: sign in with Google or a phone number ----
+  function wipeLocal(){["ultron:chat","ultron:chats","ultron:mem","ultron:notes"].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}
+  function loadAuthCfg(){return _fetch("/auth/config",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){authCfg=j||{};return authCfg}).catch(function(){authCfg={required:false};return authCfg})}
+  function masked(p){return p?p.slice(0,3)+" ••••• "+p.slice(-4):""}
+  function renderAcct(){
+    var a=$("acct");if(!user){a.hidden=true;return}
+    a.hidden=false;var nm=user.name||(user.phone?masked(user.phone):"Signed in"),av=$("av2");av.textContent="";
+    $("an").textContent=nm;$("ae").textContent=user.email||(user.phone?masked(user.phone):"");
+    if(/^https:\/\//.test(user.pic||"")){var im=document.createElement("img");im.alt="";im.referrerPolicy="no-referrer";im.src=user.pic;im.onerror=function(){av.textContent=(nm[0]||"U").toUpperCase()};av.appendChild(im)}else av.textContent=(nm[0]||"U").toUpperCase();
+  }
+  function busyAuth(on){["psend","pverify","presend"].forEach(function(i){$(i).disabled=on})}
+  function loadGSI(){
+    if(window.google&&window.google.accounts&&window.google.accounts.id)return Promise.resolve();
+    return gsiP||(gsiP=new Promise(function(ok,no){var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=ok;s.onerror=function(){gsiP=null;no()};document.head.appendChild(s)}));
+  }
+  function buildAuth(){
+    var c=authCfg||{};
+    $("gbox").hidden=!c.google;$("phone").hidden=!c.phone;$("adiv").hidden=!(c.google&&c.phone);$("acode").hidden=!c.code;
+    $("aq").textContent=c.closed?"Private access. Sign in with an approved account.":"Sign in or create your account";
+    if(c.google&&!gInit){
+      gInit=true;
+      loadGSI().then(function(){
+        window.google.accounts.id.initialize({client_id:c.google,callback:function(r){postAuth("/auth/google",{credential:r.credential})},ux_mode:"popup"});
+        window.google.accounts.id.renderButton($("gbox"),{theme:"filled_black",size:"large",shape:"pill",text:"continue_with",width:Math.min(300,innerWidth-76)});
+      }).catch(function(){gInit=false;$("gbox").textContent="Google sign-in couldn’t load. Check your connection."});
+    }
+  }
+  function showAuth(msg){
+    if(authWait)return authWait;
+    authWait=new Promise(function(ok){window.__authDone=function(){$("auth").hidden=true;authWait=null;window.__authDone=null;ok(true)}});
+    $("aerr").textContent=msg||"";$("pcode").hidden=true;$("psend").hidden=false;$("auth").hidden=false;$("menu").hidden=true;buildAuth();return authWait;
+  }
+  function finishLogin(j){
+    var prev="";try{prev=localStorage.getItem(UID)||""}catch(e){}
+    var diff=prev&&prev!==j.user.sub;if(diff)wipeLocal();
+    session=j.token;user=j.user;
+    try{localStorage.setItem(SK,session);localStorage.setItem(UK,JSON.stringify(user));localStorage.setItem(UID,user.sub)}catch(e){}
+    renderAcct();face();
+    if(diff){location.reload();return}
+    if(window.__authDone)window.__authDone();
+  }
+  function post(u,b){return _fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})}
+  function postAuth(u,b){
+    $("aerr").textContent="";busyAuth(true);
+    return post(u,b).then(function(x){busyAuth(false);if(!x.ok){$("aerr").textContent=x.j.error||"Sign-in failed. Try again.";return false}finishLogin(x.j);return true})
+      .catch(function(){busyAuth(false);$("aerr").textContent="Can’t reach the server. Check your connection.";return false});
+  }
+  function phoneNum(){var d=$("pnum").value.replace(/\D/g,"").replace(/^0+/,"");return d?$("pcc").value+d:""}
+  function sendCode(){
+    var p=phoneNum();if(!p){$("aerr").textContent="Enter your phone number.";return}
+    $("aerr").textContent="";busyAuth(true);
+    post("/auth/phone/start",{phone:p}).then(function(x){
+      busyAuth(false);
+      if(!x.ok){$("aerr").textContent=x.j.error||"Couldn’t send the code.";return}
+      $("pcode").hidden=false;$("psend").hidden=true;$("pc").value="";$("pc").focus();
+      var n=30;clearInterval(resendT);$("presend").disabled=true;$("presend").textContent="Resend code in "+n+"s";
+      resendT=setInterval(function(){n--;if(n<=0){clearInterval(resendT);$("presend").disabled=false;$("presend").textContent="Resend code"}else $("presend").textContent="Resend code in "+n+"s"},1000);
+    }).catch(function(){busyAuth(false);$("aerr").textContent="Can’t reach the server. Check your connection."});
+  }
+  $("psend").onclick=sendCode;$("presend").onclick=sendCode;
+  $("pverify").onclick=function(){var c=$("pc").value.replace(/\D/g,"");if(c.length<4){$("aerr").textContent="Enter the code you received.";return}postAuth("/auth/phone/verify",{phone:phoneNum(),code:c})};
+  $("pc").onkeydown=function(e){if(e.key==="Enter")$("pverify").onclick()};
+  $("pnum").onkeydown=function(e){if(e.key==="Enter")sendCode()};
+  $("aout").onclick=function(){
+    session="";user=null;try{localStorage.removeItem(SK);localStorage.removeItem(UK)}catch(e){}
+    try{window.google&&window.google.accounts.id.disableAutoSelect()}catch(e){}
+    renderAcct();hush();hfStop();showAuth("You’re signed out.");
+  };
+  $("acode").onclick=function(){$("auth").hidden=true;unlockCode("").then(function(ok){if(ok){if(window.__authDone)window.__authDone()}else $("auth").hidden=false})};
   async function unlock(msg){
+    if(!authCfg)await loadAuthCfg();
+    if(authCfg.required){session="";user=null;try{localStorage.removeItem(SK);localStorage.removeItem(UK)}catch(e){}renderAcct();return showAuth("Please sign in to continue.")}
+    return unlockCode(msg);
+  }
+  async function unlockCode(msg){
     var v=await needCode(msg);
     if(v===null)return false;
     code=v;try{localStorage.setItem(CK,code)}catch(e){}
     var j=await fetch("/ping",{headers:{"x-app-token":code},cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return{auth:true}});
-    if(j.auth===false)return unlock("Wrong code. Try again.");face();return true;
+    if(j.auth===false)return unlockCode("Wrong code. Try again.");face();return true;
   }
   function face(){
     if(!$("ha").hidden)return Promise.resolve();
@@ -848,7 +988,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
       hist.push({role:"assistant",content:out});save();setTimeout(rg,50,true);
     }catch(e){
       clearInterval(tk);el.classList.remove("think");el.classList.remove("live");el.classList.add("err");
-      var msg=stopped?"Stopped.":stalled?"The connection stalled. Tap Retry.":e&&e.code==="rate_limited"?"Free AI limit reached. If it’s the daily limit, it resets in about "+ptReset()+" (midnight Pacific time). A per-minute limit clears in about a minute.":e&&e.code==="auth"?"An access code is needed. Tap Retry to enter it.":e&&e.code==="big"?"That is too much to send at once. Try fewer or shorter attachments.":!navigator.onLine?"You’re offline. Check your connection.":"ULTRON’s server didn’t respond. It may be waking up, so try again in a minute.";
+      var msg=stopped?"Stopped.":e&&e.detail&&/^Daily limit reached for your account/.test(e.detail)?(function(d){e.detail="";return d})(e.detail):stalled?"The connection stalled. Tap Retry.":e&&e.code==="rate_limited"?"Free AI limit reached. If it’s the daily limit, it resets in about "+ptReset()+" (midnight Pacific time). A per-minute limit clears in about a minute.":e&&e.code==="auth"?"An access code is needed. Tap Retry to enter it.":e&&e.code==="big"?"That is too much to send at once. Try fewer or shorter attachments.":!navigator.onLine?"You’re offline. Check your connection.":"ULTRON’s server didn’t respond. It may be waking up, so try again in a minute.";
       if(e&&e.detail)msg+="\n("+String(e.detail).slice(0,120)+")";
       el.querySelector(".tx").textContent=msg;
       var rb=document.createElement("button");rb.type="button";rb.className="cp";rb.textContent="↻ Retry";
@@ -1132,13 +1272,14 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     bt.onclick=done;
     (function next(){if(i<L.length){out.textContent+=(i?"\n":"")+L[i++];setTimeout(next,170)}else setTimeout(done,380)})();
   })();
+  renderAcct();loadAuthCfg();
   (function(){var h=new Date().getHours(),g=h<5?"Burning the midnight oil":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night",p=document.querySelector("#hero p");if(p)p.textContent=g+". Type, speak, or show me something."})();
-  var PATCH="3.0";
+  var PATCH="4.0";
   function wnClose(){$("wn").hidden=true;try{localStorage.setItem("ultron:patch",PATCH)}catch(e){}}
   $("wnx").onclick=wnClose;$("wn").onclick=function(e){if(e.target===this)wnClose()};
   document.querySelector(".about").onclick=function(){$("menu").hidden=true;$("wn").hidden=false};
   var seenPatch="";try{seenPatch=localStorage.getItem("ultron:patch")||""}catch(e){}
-  if(seenPatch!==PATCH)setTimeout(function(){if(!vmOn&&$("lock").hidden&&$("vm").hidden)$("wn").hidden=false},1300);
+  if(seenPatch!==PATCH)setTimeout(function(){if(!vmOn&&$("lock").hidden&&$("auth").hidden&&$("vm").hidden)$("wn").hidden=false},1300);
   var qp=new URLSearchParams(location.search),shared=[qp.get("title"),qp.get("text"),qp.get("url")].filter(Boolean).join("\n");
   if(qp.get("new")&&hist.length)newChat();
   if(qp.get("voice"))setTimeout(openVM,900);

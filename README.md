@@ -24,7 +24,22 @@ Keep all files in one folder (no subfolders).
 Upload the changed files to GitHub. Render redeploys by itself (about a minute).
 Open ULTRON; if you see "A new version is ready", tap Update. Otherwise open it twice.
 
+## Highlights
+- Voice mode: a full-screen red eye you talk to; ULTRON answers aloud and listens again.
+- Notes and lists: say "add milk to my shopping list"; manage them in the menu.
+- Live web search with sources, memory, past chats with search, four personalities, hands-free "Hey ULTRON".
+
 ## Good to know
 - The free Gemini plan has daily and per-minute limits, and the studio voice has very small ones. ULTRON falls back to your phone's voice.
 - Hands-free works only while the app is open and the screen is on.
 - Anything you attach or say is sent to Google's Gemini.
+
+## Accounts (optional): sign in with Google or a phone number
+Without the settings below ULTRON works exactly as before (open, or protected by `APP_TOKEN`).
+Set any of these on Render (Environment) to turn the sign-in screen on:
+- `GOOGLE_CLIENT_ID`: from Google Cloud Console > APIs & Services > Credentials > Create credentials > OAuth client ID > Web application. Add your Render address under "Authorized JavaScript origins". On the OAuth consent screen add your own email as a test user.
+- `ALLOWED_EMAILS`, `ALLOWED_PHONES`: comma-separated lists. If either is set, ONLY those people can sign in (phones in E.164 form like +919876543210). Leave both empty to let anyone sign up.
+- `PHONE_PROVIDER`: `twilio` (real SMS; also set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SID`; SMS costs money) or `log` (no SMS: the code is printed in the Render logs; fine for you alone, never for the public).
+- `DAILY_LIMIT`: chat requests per account per day (default 150). `SESSION_SECRET`: optional; by default it is derived from your keys so people stay signed in across restarts.
+- `APP_TOKEN` keeps working as an owner access code ("Use the access code instead").
+Chats, notes and memory stay on each phone (no cloud sync). A different account signing in on the same phone starts with a clean chat.

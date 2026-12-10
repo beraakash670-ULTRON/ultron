@@ -171,18 +171,142 @@ async function streamGemini(msgs, system, res, search) {
   return last;
 }
 
+// ---------------- Accounts: Google sign-in and phone (SMS) codes ----------------
+const ncrypto = require("crypto");
+const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || "";
+const PHONE_MODE = process.env.PHONE_PROVIDER || (process.env.TWILIO_VERIFY_SID ? "twilio" : "");
+const AUTH_ON = !!(GOOGLE_ID || PHONE_MODE);
+// Stable by default (derived from your private keys) so people stay signed in across restarts; set SESSION_SECRET to override.
+const SESSION_SECRET = process.env.SESSION_SECRET || ncrypto.createHash("sha256").update("ultron-session|" + KEY + "|" + TOKEN).digest("hex");
+const csv = v => String(v || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+const normPhone = p => { const x = String(p || "").replace(/[\s().-]/g, ""); return /^\+[1-9]\d{7,14}$/.test(x) ? x : ""; };
+const ALLOW_EMAILS = csv(process.env.ALLOWED_EMAILS);
+const ALLOW_PHONES = csv(process.env.ALLOWED_PHONES).map(normPhone).filter(Boolean);
+const CLOSED = ALLOW_EMAILS.length > 0 || ALLOW_PHONES.length > 0;   // with an allow-list only those people can sign in
+const DAILY = +process.env.DAILY_LIMIT || 150;                        // chat requests per account per day
+const allowed = u => !CLOSED || (!!u.email && ALLOW_EMAILS.includes(String(u.email).toLowerCase())) || (!!u.phone && ALLOW_PHONES.includes(u.phone));
+function signSession(u) {
+  const iat = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(JSON.stringify({ sub: u.sub, name: u.name || "", email: u.email || "", phone: u.phone || "", pic: u.pic || "", iat, exp: iat + 30 * 86400 })).toString("base64url");
+  return body + "." + ncrypto.createHmac("sha256", SESSION_SECRET).update(body).digest("base64url");
+}
+function readSession(req) {
+  const m = /^Bearer (.+)$/i.exec(req.headers.authorization || "");
+  if (!m) return null;
+  const [body, sig] = m[1].split(".");
+  if (!body || !sig) return null;
+  const want = ncrypto.createHmac("sha256", SESSION_SECRET).update(body).digest("base64url");
+  const a = Buffer.from(sig), b = Buffer.from(want);
+  if (a.length !== b.length || !ncrypto.timingSafeEqual(a, b)) return null;
+  let p; try { p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch (e) { return null; }
+  if (!p || !(p.exp > Date.now() / 1000) || !allowed(p)) return null;
+  return p;
+}
+function authz(req) {
+  const tokOk = !!TOKEN && req.headers["x-app-token"] === TOKEN;
+  const sess = readSession(req);
+  if (AUTH_ON) return sess || (tokOk ? { sub: "owner" } : null);
+  if (!TOKEN || tokOk) return sess || { sub: "anon" };
+  return null;
+}
+// Google ID token check: RS256 signature against Google's public keys, then audience, issuer, expiry and verified email.
+let gKeys = { at: 0, keys: [] };
+async function googleKeys() {
+  if (gKeys.keys.length && Date.now() - gKeys.at < 3600000) return gKeys.keys;
+  const r = await fetch(process.env.GOOGLE_CERTS_URL || "https://www.googleapis.com/oauth2/v3/certs", { signal: AbortSignal.timeout(8000) });
+  const j = await r.json();
+  gKeys = { at: Date.now(), keys: j.keys || [] };
+  return gKeys.keys;
+}
+async function verifyGoogle(idToken) {
+  const parts = idToken.split(".");
+  if (parts.length !== 3) throw new Error("malformed token");
+  const head = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+  if (head.alg !== "RS256") throw new Error("bad alg");
+  const jwk = (await googleKeys()).find(k => k.kid === head.kid);
+  if (!jwk) throw new Error("unknown key");
+  const ok = ncrypto.verify("RSA-SHA256", Buffer.from(parts[0] + "." + parts[1]), ncrypto.createPublicKey({ key: jwk, format: "jwk" }), Buffer.from(parts[2], "base64url"));
+  if (!ok) throw new Error("bad signature");
+  const c = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+  if (c.aud !== GOOGLE_ID) throw new Error("wrong audience");
+  if (c.iss !== "accounts.google.com" && c.iss !== "https://accounts.google.com") throw new Error("wrong issuer");
+  if (!(c.exp > Date.now() / 1000 - 30)) throw new Error("expired");
+  if (c.email_verified !== true && c.email_verified !== "true") throw new Error("email not verified");
+  return { sub: "g:" + c.sub, name: String(c.name || "").slice(0, 80), email: String(c.email || "").toLowerCase(), phone: "", pic: /^https:\/\//.test(c.picture || "") ? String(c.picture).slice(0, 300) : "" };
+}
+// Phone codes: Twilio Verify (real SMS) or "log" (code printed in the server log; testing and owner-only use).
+const otps = new Map();
+const sha = x => ncrypto.createHash("sha256").update(String(x)).digest("hex");
+async function twilio(p, params) {
+  const r = await fetch(`${process.env.TWILIO_BASE || "https://verify.twilio.com"}/v2/Services/${process.env.TWILIO_VERIFY_SID}/${p}`, {
+    method: "POST",
+    headers: { Authorization: "Basic " + Buffer.from(process.env.TWILIO_ACCOUNT_SID + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params), signal: AbortSignal.timeout(15000)
+  });
+  return { ok: r.ok, j: await r.json().catch(() => ({})) };
+}
+async function phoneStart(phone) {
+  if (PHONE_MODE === "twilio") { const r = await twilio("Verifications", { To: phone, Channel: "sms" }); return r.ok ? { ok: true } : { ok: false, error: (r.j && r.j.message) || "Couldn’t send the code." }; }
+  if (PHONE_MODE === "log") { const code = String(ncrypto.randomInt(100000, 1000000)); otps.set(phone, { h: sha(code), exp: Date.now() + 600000, tries: 0 }); console.log("OTP for " + phone + ": " + code); return { ok: true }; }
+  return { ok: false, error: "Phone sign-in is not set up." };
+}
+async function phoneCheck(phone, code) {
+  if (PHONE_MODE === "twilio") { const r = await twilio("VerificationCheck", { To: phone, Code: code }); return r.ok && r.j.status === "approved"; }
+  const o = otps.get(phone);
+  if (!o || o.exp < Date.now() || ++o.tries > 5) { otps.delete(phone); return false; }
+  const ok = sha(code) === o.h;
+  if (ok) otps.delete(phone);
+  return ok;
+}
+const authHits = new Map(), usage = new Map();
+function authLimited(key, max, ms) { const now = Date.now(), a = (authHits.get(key) || []).filter(t => now - t < ms); a.push(now); authHits.set(key, a); return a.length > max; }
+function overCap(sub) { const day = new Date().toISOString().slice(0, 10), k = sub + "|" + day; const n = (usage.get(k) || 0) + 1; usage.set(k, n); return n > DAILY; }
+setInterval(() => { const now = Date.now(), day = new Date().toISOString().slice(0, 10); for (const [k, a] of authHits) if (!a.some(t => now - t < 600000)) authHits.delete(k); for (const k of usage.keys()) if (!k.endsWith("|" + day)) usage.delete(k); }, 600000).unref();
+async function readJson(req, max) { let b = ""; for await (const c of req) { b += c; if (b.length > max) throw new Error("too large"); } try { return JSON.parse(b || "{}"); } catch (e) { return {}; } }
+async function handleAuth(req, res, url, send, ip) {
+  if (authLimited("ip:" + ip, 40, 600000)) return send(429, { error: "Too many attempts. Try again in a few minutes." });
+  let o; try { o = await readJson(req, 20000); } catch (e) { return send(413, { error: "too large" }); }
+  const done = u => send(200, { token: signSession(u), user: { sub: u.sub, name: u.name || "", email: u.email || "", phone: u.phone || "", pic: u.pic || "" } });
+  try {
+    if (url === "/auth/google") {
+      if (!GOOGLE_ID) return send(400, { error: "Google sign-in is not set up." });
+      const u = await verifyGoogle(String(o.credential || ""));
+      if (!allowed(u)) return send(403, { error: "This Google account isn’t allowed to use this app." });
+      return done(u);
+    }
+    if (url === "/auth/phone/start" || url === "/auth/phone/verify") {
+      if (!PHONE_MODE) return send(400, { error: "Phone sign-in is not set up." });
+      const phone = normPhone(o.phone);
+      if (!phone) return send(400, { error: "Enter a valid phone number with country code." });
+      if (CLOSED && !ALLOW_PHONES.includes(phone)) return send(403, { error: "This number isn’t allowed to use this app." });
+      if (url.endsWith("/start")) {
+        if (authLimited("ps:" + phone, 3, 600000)) return send(429, { error: "Too many codes requested. Wait a few minutes." });
+        const r = await phoneStart(phone);
+        return r.ok ? send(200, { ok: true }) : send(502, { error: r.error });
+      }
+      if (authLimited("pv:" + phone, 6, 600000)) return send(429, { error: "Too many attempts. Wait a few minutes." });
+      const code = String(o.code || "").replace(/\D/g, "").slice(0, 8);
+      if (code.length < 4 || !(await phoneCheck(phone, code))) return send(401, { error: "That code isn’t right or has expired." });
+      return done({ sub: "p:" + phone, phone });
+    }
+    return send(404, { error: "not found" });
+  } catch (e) { console.error("auth:", e && e.message); return send(401, { error: "Sign-in failed. Try again." }); }
+}
+if (AUTH_ON && !process.env.SESSION_SECRET) console.log("accounts on (session secret derived from your keys)");
+
 http.createServer(async (req, res) => {
   const send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" }); res.end(JSON.stringify(obj)); };
   const url = req.url.split("?")[0];
   if (req.method === "GET" && url === "/face.jpg") {
-    if (TOKEN && req.headers["x-app-token"] !== TOKEN) return send(401, { error: "unauthorized" });
+    if (!authz(req)) return send(401, { error: "unauthorized" });
     return fs.readFile(path.join(__dirname, "face.jpg"), (err, data) => {
       if (err) return send(404, { error: "missing file" });
       res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" });
       res.end(data);
     });
   }
-  if (req.method === "GET" && url === "/ping") return send(200, { ok: true, auth: !TOKEN || req.headers["x-app-token"] === TOKEN, build: build() });
+  if (req.method === "GET" && url === "/ping") { const w = authz(req); return send(200, { ok: true, auth: !!w, build: build(), user: w && w.sub && w.sub !== "owner" && w.sub !== "anon" ? { name: w.name, email: w.email, phone: w.phone } : null }); }
+  if (req.method === "GET" && url === "/auth/config") return send(200, { required: AUTH_ON, google: GOOGLE_ID || null, phone: !!PHONE_MODE, code: !!TOKEN, closed: CLOSED });
   if (req.method === "GET" && FILES[url]) {
     const [f, type] = FILES[url];
     return fs.readFile(path.join(__dirname, f), (err, data) => {
@@ -192,9 +316,12 @@ http.createServer(async (req, res) => {
       res.end(body);
     });
   }
-  if (req.method !== "POST" || (url !== "/chat" && url !== "/speak")) return send(404, { error: "not found" });
-  if (TOKEN && req.headers["x-app-token"] !== TOKEN) return send(401, { error: "unauthorized" });
   const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  if (req.method === "POST" && url.startsWith("/auth/")) return handleAuth(req, res, url, send, ip);
+  if (req.method !== "POST" || (url !== "/chat" && url !== "/speak")) return send(404, { error: "not found" });
+  const who = authz(req);
+  if (!who) return send(401, { error: "unauthorized" });
+  if (url === "/chat" && who.sub !== "owner" && who.sub !== "anon" && overCap(who.sub)) return send(429, { error: "Daily limit reached for your account. It resets at midnight UTC." });
   if (limited(ip)) return send(429, { error: "rate limited" });
 
   let body = "";
