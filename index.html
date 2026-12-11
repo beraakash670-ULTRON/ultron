@@ -362,6 +362,30 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
 .who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who span{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet #aout{width:auto;padding:8px 12px;font-size:13px;text-align:center;border-radius:10px}
+
+/* ---- Profile ---- */
+#prof{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+#prof[hidden]{display:none}
+#prof .sheet{width:100%;max-height:94%;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
+#prof h3{margin:2px 0 0;font-size:13px;letter-spacing:.28em;color:var(--accent)}
+.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#ff8a9a);transition:width .25s}
+#pcount{color:var(--mute);font-size:12px;letter-spacing:.08em}
+#prof label{display:flex;flex-direction:column;gap:6px;font-size:11px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
+#prof input[type=text],#prof input[type=tel],#prof input[type=date],#prof select{box-sizing:border-box;width:100%;min-height:46px;background:#130c0f;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px;letter-spacing:normal;text-transform:none;outline:none}
+#prof input:focus,#prof select:focus{border-color:var(--accent)}
+#prof .prow{display:flex;gap:8px}
+#prof .prow select{flex:0 0 104px;width:104px}
+#prof .chk{flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:normal;font-size:14px;color:var(--ink)}
+#prof .chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.pf-note{margin:0;color:var(--mute);font-size:12px;line-height:1.4}
+#pf-ver{color:var(--mute);font-size:11px;letter-spacing:.04em;text-transform:none}
+#pf-email{color:var(--mute);font-size:13px}
+#pf-err{min-height:18px;color:var(--accent);font-size:13px}
+#pf-err.good{color:var(--mute)}
+#prof .sheet #pf-save{background:linear-gradient(135deg,var(--accent),#b3102a);color:#000;border:0;border-radius:12px;padding:14px;font-weight:700;letter-spacing:.06em;text-align:center}
+#prof .sheet .lnk{background:none;border:0;text-decoration:underline;text-align:center;padding:8px;color:var(--mute);font-size:13px}
+.av2,#acct .who{cursor:pointer}
 </style>
 </head>
 <body>
@@ -428,6 +452,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     <button id="m-size" type="button"></button>
   </div>
   <div class="rows">
+    <button id="m-prof" type="button"></button>
     <button id="m-mem" type="button"></button>
     <button id="m-notes" type="button"></button>
     <button id="m-chats" type="button"></button>
@@ -457,6 +482,21 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   <div id="vmu"></div>
   <div id="vmr"></div>
 </div>
+<div id="prof" hidden><div class="sheet">
+  <h3>YOUR PROFILE</h3>
+  <div class="pbar"><i id="pfill"></i></div><small id="pcount"></small>
+  <label>Name<input id="pf-name" type="text" maxlength="60" autocomplete="name" placeholder="Your name"></label>
+  <label>Gender<select id="pf-gender"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option><option value="nonbinary">Non-binary</option><option value="other">Other</option></select></label>
+  <label>Date of birth<input id="pf-dob" type="date" min="1900-01-01" autocomplete="bday"></label>
+  <label>Phone number<div class="prow"><select id="pf-cc" aria-label="Country code"><option value="+91">IN +91</option><option value="+1">US/CA +1</option><option value="+44">UK +44</option><option value="+61">AU +61</option><option value="+971">UAE +971</option><option value="+65">SG +65</option><option value="+49">DE +49</option><option value="+33">FR +33</option><option value="+81">JP +81</option><option value="+92">PK +92</option><option value="+880">BD +880</option></select><input id="pf-phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel-national" placeholder="Phone number"></div><span id="pf-ver"></span></label>
+  <div id="pf-email" hidden>Email <b id="pf-em"></b> (from your account)</div>
+  <label class="chk"><input id="pf-use" type="checkbox" checked><span>Use my name, age and gender to personalise answers</span></label>
+  <p class="pf-note">Saved on this phone only. Your date of birth and phone number are never sent to the AI; only your name, gender and age are, and only if the box above is ticked.</p>
+  <div id="pf-err" role="status"></div>
+  <button id="pf-save" type="button">Save profile</button>
+  <button id="pf-del" class="lnk" type="button">Delete my profile data</button>
+  <button id="pf-x" class="lnk" type="button">Close</button>
+</div></div>
 <div id="panel" hidden><div class="sheet"><h3 id="pt"></h3><div id="pb"></div><button id="pclose" type="button">Close</button></div></div>
 <input type="file" id="file" accept="image/*,video/*" multiple hidden>
 <script>
@@ -465,6 +505,19 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   try{code=localStorage.getItem(CK)||""}catch(e){}
   var SK="ultron:session",UK="ultron:user",UID="ultron:uid",session="",user=null,authCfg=null,authWait=null,gInit=false,gsiP=null,resendT=0;
   try{session=localStorage.getItem(SK)||"";user=JSON.parse(localStorage.getItem(UK)||"null")}catch(e){}
+  // ---- Profile (kept on this phone) ----
+  var PK="ultron:profile";
+  function blankProf(){return{name:"",gender:"",dob:"",phone:"",pv:false,use:true}}
+  var prof=blankProf();
+  try{var _p=JSON.parse(localStorage.getItem(PK)||"{}");if(_p&&typeof _p==="object")Object.assign(prof,_p)}catch(e){}
+  function saveProf(){try{localStorage.setItem(PK,JSON.stringify(prof))}catch(e){}}
+  function ageOf(d){
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");if(!m)return null;
+    var y=+m[1],mo=+m[2]-1,da=+m[3],b=new Date(y,mo,da);if(b.getFullYear()!==y||b.getMonth()!==mo||b.getDate()!==da)return null;
+    var n=new Date(),a=n.getFullYear()-y;if(n.getMonth()<mo||(n.getMonth()===mo&&n.getDate()<da))a--;return a;
+  }
+  function profDone(){return(prof.name?1:0)+(prof.gender?1:0)+(prof.dob?1:0)+(prof.phone?1:0)}
+  function profForAI(){if(prof.use===false)return null;var a=ageOf(prof.dob);if(!prof.name&&!prof.gender&&!(a>0))return null;return{name:prof.name,gender:prof.gender,age:a>0?a:0}}
   var _fetch=window.fetch.bind(window);
   window.fetch=function(u,o){
     if(session&&typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"){o=o||{};var h=o.headers||{};if(typeof h==="object"&&!(h instanceof Headers)){o=Object.assign({},o,{headers:Object.assign({},h,{Authorization:"Bearer "+session})})}}
@@ -825,12 +878,12 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     });
   }
   // ---- Accounts: sign in with Google or a phone number ----
-  function wipeLocal(){["ultron:chat","ultron:chats","ultron:mem","ultron:notes"].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}
+  function wipeLocal(){["ultron:chat","ultron:chats","ultron:mem","ultron:notes","ultron:profile"].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}
   function loadAuthCfg(){return _fetch("/auth/config",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){authCfg=j||{};return authCfg}).catch(function(){authCfg={required:false};return authCfg})}
   function masked(p){return p?p.slice(0,3)+" ••••• "+p.slice(-4):""}
   function renderAcct(){
     var a=$("acct");if(!user){a.hidden=true;return}
-    a.hidden=false;var nm=user.name||(user.phone?masked(user.phone):"Signed in"),av=$("av2");av.textContent="";
+    a.hidden=false;var nm=prof.name||user.name||(user.phone?masked(user.phone):"Signed in"),av=$("av2");av.textContent="";
     $("an").textContent=nm;$("ae").textContent=user.email||(user.phone?masked(user.phone):"");
     if(/^https:\/\//.test(user.pic||"")){var im=document.createElement("img");im.alt="";im.referrerPolicy="no-referrer";im.src=user.pic;im.onerror=function(){av.textContent=(nm[0]||"U").toUpperCase()};av.appendChild(im)}else av.textContent=(nm[0]||"U").toUpperCase();
   }
@@ -858,11 +911,15 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   }
   function finishLogin(j){
     var prev="";try{prev=localStorage.getItem(UID)||""}catch(e){}
-    var diff=prev&&prev!==j.user.sub;if(diff)wipeLocal();
+    var diff=prev&&prev!==j.user.sub;if(diff){wipeLocal();prof=blankProf()}
     session=j.token;user=j.user;
+    if(!prof.name&&user.name)prof.name=user.name;
+    if(!prof.phone&&user.phone){prof.phone=user.phone;prof.pv=true}
+    saveProf();
     try{localStorage.setItem(SK,session);localStorage.setItem(UK,JSON.stringify(user));localStorage.setItem(UID,user.sub)}catch(e){}
-    renderAcct();face();
+    renderAcct();face();greet();
     if(diff){location.reload();return}
+    maybeAskProfile();
     if(window.__authDone)window.__authDone();
   }
   function post(u,b){return _fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})}
@@ -913,6 +970,47 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
       document.querySelector(".eye").hidden=true;
     }).catch(function(){});
   }
+  // ---- Profile sheet ----
+  function profMsg(x,good){var e=$("pf-err");e.textContent=x||"";e.className=good?"good":""}
+  function splitPhone(p){
+    var ccs=[].slice.call($("pf-cc").options).map(function(o){return o.value}).sort(function(a,b){return b.length-a.length}),cc=ccs.filter(function(c){return p.indexOf(c)===0})[0];
+    return cc?[cc,p.slice(cc.length)]:["+91",p.replace(/^\+/,"")];
+  }
+  function profLive(){
+    var n=($("pf-name").value.trim()?1:0)+($("pf-gender").value?1:0)+($("pf-dob").value?1:0)+($("pf-phone").value.replace(/\D/g,"")?1:0);
+    $("pcount").textContent=n+" of 4 completed";$("pfill").style.width=(n*25)+"%";
+  }
+  function openProf(){
+    $("menu").hidden=true;$("panel").hidden=true;
+    $("pf-name").value=prof.name||"";$("pf-gender").value=prof.gender||"";$("pf-dob").value=prof.dob||"";$("pf-dob").max=new Date().toISOString().slice(0,10);
+    var sp=prof.phone?splitPhone(prof.phone):["+91",""];$("pf-cc").value=sp[0];$("pf-phone").value=sp[1];
+    $("pf-use").checked=prof.use!==false;
+    $("pf-ver").textContent=prof.phone?(prof.pv?"Verified by SMS when you signed in":"Not verified"):"";
+    var em=user&&user.email||"";$("pf-email").hidden=!em;$("pf-em").textContent=em;
+    profMsg("");profLive();$("prof").hidden=false;
+  }
+  function closeProf(){$("prof").hidden=true}
+  function saveProfile(){
+    var name=$("pf-name").value.replace(/\s+/g," ").trim().slice(0,60),dob=$("pf-dob").value,digits=$("pf-phone").value.replace(/\D/g,"").replace(/^0+/,""),phone="";
+    if(dob){var a=ageOf(dob);if(a===null||a<0||a>120){profMsg("Enter a valid date of birth.");return}}
+    if(digits){if(digits.length<6||digits.length>13){profMsg("Enter a valid phone number.");return}phone=$("pf-cc").value+digits}
+    prof.pv=!!phone&&phone===prof.phone&&prof.pv;
+    prof.name=name;prof.gender=$("pf-gender").value;prof.dob=dob;prof.phone=phone;prof.use=$("pf-use").checked;
+    saveProf();renderAcct();greet();syncMenu();profMsg("Saved.",true);setTimeout(closeProf,650);
+  }
+  function maybeAskProfile(){
+    if(!session||!user||profDone()>=4)return;
+    var k="ultron:profask:"+user.sub;
+    try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){return}
+    setTimeout(function(){if($("wn").hidden&&$("auth").hidden&&$("lock").hidden&&$("vm").hidden)openProf()},900);
+  }
+  $("pf-save").onclick=saveProfile;$("pf-x").onclick=closeProf;
+  $("pf-del").onclick=function(){prof=blankProf();try{localStorage.removeItem(PK)}catch(e){}renderAcct();greet();syncMenu();openProf();profMsg("Profile data deleted.",true)};
+  ["pf-name","pf-gender","pf-dob","pf-phone"].forEach(function(i){$(i).addEventListener("input",profLive);$(i).addEventListener("change",profLive)});
+  $("prof").onclick=function(e){if(e.target===this)closeProf()};
+  $("m-prof").onclick=openProf;
+  $("av2").onclick=openProf;$("acct").querySelector(".who").onclick=openProf;
+  setTimeout(maybeAskProfile,1500);
   function warm(){
     return fetch("/ping",{headers:{"x-app-token":code},cache:"no-store"}).then(function(r){return r.json()}).then(function(j){checkBuild(j);return j&&j.auth===false?unlock(""):face()}).catch(function(){});
   }
@@ -920,7 +1018,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     for(var n=0;n<2;n++){
       var ac=curAc=new AbortController(),to=setTimeout(function(){ac.abort()},75000);
       try{
-        var r=await fetch("/chat",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json","x-app-token":code},body:JSON.stringify({messages:msgs,now:new Date().toString(),stream:true,persona:cfg.persona,mem:mem,notes:notes.slice(-40).map(function(n){return n.l+": "+n.t+(n.d?" (done)":"")}),search:cfg.search!==false})});
+        var r=await fetch("/chat",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json","x-app-token":code},body:JSON.stringify({messages:msgs,now:new Date().toString(),stream:true,persona:cfg.persona,mem:mem,notes:notes.slice(-40).map(function(n){return n.l+": "+n.t+(n.d?" (done)":"")}),search:cfg.search!==false,profile:profForAI()})});
         clearTimeout(to);
         if(n||r.status<502||r.status>504)return r;
       }catch(e){clearTimeout(to);if(n||stopped)throw e}
@@ -1175,7 +1273,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     T("m-search","search","Live search",cfg.search===false?"Off":"On",cfg.search!==false);
     T("m-lang","globe","Hands-free",cfg.lang==="hi-IN"?"Hindi":"English (IN)",false);
     T("m-size","type","Text size",SZ[cfg.size||"m"],false);
-    R("m-mem","mark","Memory",mem.length);R("m-notes","note","Notes",notes.length);R("m-chats","chat","Past chats",chats.length);
+    R("m-prof","user","Profile",profDone()+"/4");R("m-mem","mark","Memory",mem.length);R("m-notes","note","Notes",notes.length);R("m-chats","chat","Past chats",chats.length);
     R("m-fx","bolt","Effects",cfg.fx===false?"Off":"On");R("m-new","plus","New chat");R("m-export","down","Export chat as text");R("clr","trash","Clear chat");hudDraw();
   }
   $("mn").onclick=function(){syncMenu();$("menu").hidden=false};
@@ -1273,7 +1371,8 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     (function next(){if(i<L.length){out.textContent+=(i?"\n":"")+L[i++];setTimeout(next,170)}else setTimeout(done,380)})();
   })();
   renderAcct();loadAuthCfg();
-  (function(){var h=new Date().getHours(),g=h<5?"Burning the midnight oil":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night",p=document.querySelector("#hero p");if(p)p.textContent=g+". Type, speak, or show me something."})();
+  function greet(){var h=new Date().getHours(),g=h<5?"Burning the midnight oil":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night",p=document.querySelector("#hero p");if(p)p.textContent=g+(prof.name?", "+prof.name.split(" ")[0]:"")+". Type, speak, or show me something."}
+  greet();
   var PATCH="4.0";
   function wnClose(){$("wn").hidden=true;try{localStorage.setItem("ultron:patch",PATCH)}catch(e){}}
   $("wnx").onclick=wnClose;$("wn").onclick=function(e){if(e.target===this)wnClose()};

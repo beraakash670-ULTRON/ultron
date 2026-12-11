@@ -43,3 +43,6 @@ Set any of these on Render (Environment) to turn the sign-in screen on:
 - `DAILY_LIMIT`: chat requests per account per day (default 150). `SESSION_SECRET`: optional; by default it is derived from your keys so people stay signed in across restarts.
 - `APP_TOKEN` keeps working as an owner access code ("Use the access code instead").
 Chats, notes and memory stay on each phone (no cloud sync). A different account signing in on the same phone starts with a clean chat.
+
+## Profile
+Menu > Profile (or tap your account card): name, gender, date of birth and phone number. It is saved on the phone only and cleared when a different account signs in. Only name, gender and age (never the date of birth or phone) are sent to the AI, and only while "Use my name, age and gender to personalise answers" is ticked.

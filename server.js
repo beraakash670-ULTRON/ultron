@@ -81,7 +81,15 @@ async function speak(text, voice) {
 }
 
 // Tries each model in turn if one is unavailable or out of free quota.
-const sysText = (p, now, mem, notes) => (PERSONAS[p] || SYSTEM) + ACTIONS + (mem && mem.length ? "\nThings the user asked you to remember (use them naturally when relevant; do not recite them unless asked):\n- " + mem.join("\n- ") : "") + (notes && notes.length ? "\nThe user's saved notes and lists:\n- " + notes.join("\n- ") : "") + (now ? "\nThe user's current local date and time: " + now : "");
+const cleanProfile = p => {
+  if (!p || typeof p !== "object") return null;
+  const name = String(p.name || "").replace(/[\u0000-\u001f<>"\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  const gender = ["male", "female", "nonbinary", "other"].includes(p.gender) ? p.gender : "";
+  const age = Number.isInteger(p.age) && p.age >= 5 && p.age <= 120 ? p.age : 0;
+  return name || gender || age ? { name, gender, age } : null;
+};
+const profText = pr => pr ? "\nAbout the user (they gave you this): " + [pr.name && "name " + JSON.stringify(pr.name), pr.gender && "gender " + pr.gender, pr.age && "age " + pr.age].filter(Boolean).join(", ") + ". Use their name naturally now and then. Use gender only to pick pronouns or forms of address if it matters. Do not mention that you were given this unless asked." : "";
+const sysText = (p, now, mem, notes, prof) => (PERSONAS[p] || SYSTEM) + ACTIONS + profText(prof) + (mem && mem.length ? "\nThings the user asked you to remember (use them naturally when relevant; do not recite them unless asked):\n- " + mem.join("\n- ") : "") + (notes && notes.length ? "\nThe user's saved notes and lists:\n- " + notes.join("\n- ") : "") + (now ? "\nThe user's current local date and time: " + now : "");
 
 async function askGemini(msgs, now, persona, mem) {
   const contents = msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [...(m.media || []).map(x => ({ inline_data: { mime_type: x.mime, data: x.data } })), { text: m.content }] }));
@@ -350,7 +358,7 @@ http.createServer(async (req, res) => {
     const mem = Array.isArray(o2.mem) ? o2.mem.slice(0, 30).map(x => String(x).replace(/\s+/g, " ").slice(0, 200)) : [];
     const notes = Array.isArray(o2.notes) ? o2.notes.slice(0, 40).map(x => String(x).replace(/\s+/g, " ").slice(0, 100)) : [];
     if (o2.stream) {
-      const bad = await streamGemini(msgs, sysText(o2.persona, now, mem, notes), res, !!o2.search);
+      const bad = await streamGemini(msgs, sysText(o2.persona, now, mem, notes, cleanProfile(o2.profile)), res, !!o2.search);
       if (bad) return send(bad.status === 429 ? 429 : 502, { error: bad.error });
       return;
     }
