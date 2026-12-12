@@ -269,13 +269,31 @@ async function phoneCheck(phone, code) {
 const authHits = new Map(), usage = new Map();
 function authLimited(key, max, ms) { const now = Date.now(), a = (authHits.get(key) || []).filter(t => now - t < ms); a.push(now); authHits.set(key, a); return a.length > max; }
 function overCap(sub) { const day = new Date().toISOString().slice(0, 10), k = sub + "|" + day; const n = (usage.get(k) || 0) + 1; usage.set(k, n); return n > DAILY; }
-setInterval(() => { const now = Date.now(), day = new Date().toISOString().slice(0, 10); for (const [k, a] of authHits) if (!a.some(t => now - t < 600000)) authHits.delete(k); for (const k of usage.keys()) if (!k.endsWith("|" + day)) usage.delete(k); }, 600000).unref();
+setInterval(() => { const now = Date.now(), day = new Date().toISOString().slice(0, 10); for (const [k, a] of authHits) if (!a.some(t => now - t < 86400000)) authHits.delete(k); for (const k of usage.keys()) if (!k.endsWith("|" + day)) usage.delete(k); }, 600000).unref();
 async function readJson(req, max) { let b = ""; for await (const c of req) { b += c; if (b.length > max) throw new Error("too large"); } try { return JSON.parse(b || "{}"); } catch (e) { return {}; } }
 async function handleAuth(req, res, url, send, ip) {
   if (authLimited("ip:" + ip, 40, 600000)) return send(429, { error: "Too many attempts. Try again in a few minutes." });
   let o; try { o = await readJson(req, 20000); } catch (e) { return send(413, { error: "too large" }); }
   const done = u => send(200, { token: signSession(u), user: { sub: u.sub, name: u.name || "", email: u.email || "", phone: u.phone || "", pic: u.pic || "" } });
   try {
+    if (url === "/auth/phone/link/start" || url === "/auth/phone/link/verify") {
+      // Confirms that a number typed into the profile belongs to the signed-in person. Does not sign anyone in.
+      if (!PHONE_MODE) return send(400, { error: "Phone verification is not set up on this server." });
+      const who = authz(req);
+      if (!who || who.sub === "anon") return send(401, { error: "Sign in first." });
+      const phone = normPhone(o.phone);
+      if (!phone) return send(400, { error: "Enter a valid phone number with country code." });
+      if (url.endsWith("/start")) {
+        if (authLimited("ls:" + who.sub, 5, 86400000)) return send(429, { error: "You have requested too many codes today. Try again tomorrow." });
+        if (authLimited("ps:" + phone, 3, 600000)) return send(429, { error: "Too many codes requested for this number. Wait a few minutes." });
+        const r = await phoneStart(phone);
+        return r.ok ? send(200, { ok: true }) : send(502, { error: r.error });
+      }
+      if (authLimited("pv:" + phone, 6, 600000)) return send(429, { error: "Too many attempts. Wait a few minutes." });
+      const code = String(o.code || "").replace(/\D/g, "").slice(0, 8);
+      if (code.length < 4 || !(await phoneCheck(phone, code))) return send(401, { error: "That code isn’t right or has expired." });
+      return send(200, { ok: true, phone });
+    }
     if (url === "/auth/google") {
       if (!GOOGLE_ID) return send(400, { error: "Google sign-in is not set up." });
       const u = await verifyGoogle(String(o.credential || ""));

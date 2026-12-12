@@ -386,6 +386,12 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
 #prof .sheet #pf-save{background:linear-gradient(135deg,var(--accent),#b3102a);color:#000;border:0;border-radius:12px;padding:14px;font-weight:700;letter-spacing:.06em;text-align:center}
 #prof .sheet .lnk{background:none;border:0;text-decoration:underline;text-align:center;padding:8px;color:var(--mute);font-size:13px}
 .av2,#acct .who{cursor:pointer}
+
+#pf-vrow{display:flex}
+#pf-vrow .lnk{text-align:left;padding:2px 0;color:var(--accent)}
+#pf-vbox{display:flex}
+#pf-vbox[hidden],#pf-vrow[hidden]{display:none}
+#prof .sheet #pf-vok{flex:0 0 auto;background:linear-gradient(135deg,var(--accent),#b3102a);color:#000;border:0;border-radius:12px;padding:0 18px;font-weight:700;min-height:46px}
 </style>
 </head>
 <body>
@@ -489,6 +495,8 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   <label>Gender<select id="pf-gender"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option><option value="nonbinary">Non-binary</option><option value="other">Other</option></select></label>
   <label>Date of birth<input id="pf-dob" type="date" min="1900-01-01" autocomplete="bday"></label>
   <label>Phone number<div class="prow"><select id="pf-cc" aria-label="Country code"><option value="+91">IN +91</option><option value="+1">US/CA +1</option><option value="+44">UK +44</option><option value="+61">AU +61</option><option value="+971">UAE +971</option><option value="+65">SG +65</option><option value="+49">DE +49</option><option value="+33">FR +33</option><option value="+81">JP +81</option><option value="+92">PK +92</option><option value="+880">BD +880</option></select><input id="pf-phone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel-national" placeholder="Phone number"></div><span id="pf-ver"></span></label>
+  <div id="pf-vrow" hidden><button id="pf-verify" class="lnk" type="button">Verify this number by SMS</button></div>
+  <div id="pf-vbox" class="prow" hidden><input id="pf-vcode" type="tel" inputmode="numeric" maxlength="8" placeholder="Code from the SMS" autocomplete="one-time-code"><button id="pf-vok" type="button">Confirm</button></div>
   <div id="pf-email" hidden>Email <b id="pf-em"></b> (from your account)</div>
   <label class="chk"><input id="pf-use" type="checkbox" checked><span>Use my name, age and gender to personalise answers</span></label>
   <p class="pf-note">Saved on this phone only. Your date of birth and phone number are never sent to the AI; only your name, gender and age are, and only if the box above is ticked.</p>
@@ -978,17 +986,35 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   }
   function profLive(){
     var n=($("pf-name").value.trim()?1:0)+($("pf-gender").value?1:0)+($("pf-dob").value?1:0)+($("pf-phone").value.replace(/\D/g,"")?1:0);
-    $("pcount").textContent=n+" of 4 completed";$("pfill").style.width=(n*25)+"%";
+    $("pcount").textContent=n+" of 4 completed";$("pfill").style.width=(n*25)+"%";pfVerUI();
   }
   function openProf(){
     $("menu").hidden=true;$("panel").hidden=true;
     $("pf-name").value=prof.name||"";$("pf-gender").value=prof.gender||"";$("pf-dob").value=prof.dob||"";$("pf-dob").max=new Date().toISOString().slice(0,10);
     var sp=prof.phone?splitPhone(prof.phone):["+91",""];$("pf-cc").value=sp[0];$("pf-phone").value=sp[1];
     $("pf-use").checked=prof.use!==false;
-    $("pf-ver").textContent=prof.phone?(prof.pv?"Verified by SMS when you signed in":"Not verified"):"";
+    $("pf-vbox").hidden=true;
     var em=user&&user.email||"";$("pf-email").hidden=!em;$("pf-em").textContent=em;
     profMsg("");profLive();$("prof").hidden=false;
   }
+  function formPhone(){var d=$("pf-phone").value.replace(/\D/g,"").replace(/^0+/,"");return d.length>=6&&d.length<=13?$("pf-cc").value+d:""}
+  function pfVerUI(){
+    var ph=formPhone(),isV=!!ph&&ph===prof.phone&&!!prof.pv;
+    $("pf-ver").textContent=ph?(isV?"Verified ✓":"Not verified"):"";
+    var can=!!ph&&!isV&&!!session&&!!(authCfg&&authCfg.phone);
+    $("pf-vrow").hidden=!can;if(!can)$("pf-vbox").hidden=true;
+  }
+  function linkPost(path,body){return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})}
+  $("pf-verify").onclick=function(){
+    var ph=formPhone();if(!ph)return;profMsg("");$("pf-verify").disabled=true;
+    linkPost("/auth/phone/link/start",{phone:ph}).then(function(x){$("pf-verify").disabled=false;if(!x.ok){profMsg(x.j.error||"Couldn’t send the code.");return}$("pf-vbox").hidden=false;$("pf-vcode").value="";$("pf-vcode").focus();profMsg("Code sent to "+ph+".",true)}).catch(function(){$("pf-verify").disabled=false;profMsg("Can’t reach the server.")});
+  };
+  $("pf-vok").onclick=function(){
+    var ph=formPhone(),c=$("pf-vcode").value.replace(/\D/g,"");if(!ph||c.length<4){profMsg("Enter the code from your SMS.");return}
+    linkPost("/auth/phone/link/verify",{phone:ph,code:c}).then(function(x){if(!x.ok){profMsg(x.j.error||"That code isn’t right.");return}prof.phone=ph;prof.pv=true;saveProf();$("pf-vbox").hidden=true;pfVerUI();syncMenu();profMsg("Number verified.",true)}).catch(function(){profMsg("Can’t reach the server.")});
+  };
+  $("pf-vcode").onkeydown=function(e){if(e.key==="Enter")$("pf-vok").onclick()};
+  $("pf-cc").addEventListener("change",profLive);
   function closeProf(){$("prof").hidden=true}
   function saveProfile(){
     var name=$("pf-name").value.replace(/\s+/g," ").trim().slice(0,60),dob=$("pf-dob").value,digits=$("pf-phone").value.replace(/\D/g,"").replace(/^0+/,""),phone="";
