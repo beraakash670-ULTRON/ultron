@@ -922,7 +922,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     var diff=prev&&prev!==j.user.sub;if(diff){wipeLocal();prof=blankProf()}
     session=j.token;user=j.user;
     if(!prof.name&&user.name)prof.name=user.name;
-    if(!prof.phone&&user.phone){prof.phone=user.phone;prof.pv=true}
+    if(!prof.phone&&user.phone){prof.phone=user.phone;prof.pv=true}else if(user.phone&&prof.phone===user.phone)prof.pv=true;
     saveProf();
     try{localStorage.setItem(SK,session);localStorage.setItem(UK,JSON.stringify(user));localStorage.setItem(UID,user.sub)}catch(e){}
     renderAcct();face();greet();
