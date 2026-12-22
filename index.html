@@ -392,6 +392,8 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
 #pf-vbox{display:flex}
 #pf-vbox[hidden],#pf-vrow[hidden]{display:none}
 #prof .sheet #pf-vok{flex:0 0 auto;background:linear-gradient(135deg,var(--accent),#b3102a);color:#000;border:0;border-radius:12px;padding:0 18px;font-weight:700;min-height:46px}
+
+.via{margin-top:8px;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -785,7 +787,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   }
   async function readStream(res,onText){
     var out={full:"",err:""},dec=new TextDecoder(),buf="";
-    function eat(line){var j;if(!line.trim())return;try{j=JSON.parse(line)}catch(e){return}if(j.t){out.full+=j.t;onText(out.full)}else if(j.error)out.err=j.error;else if(j.src||j.entry){out.src=j.src;out.entry=j.entry}}
+    function eat(line){var j;if(!line.trim())return;try{j=JSON.parse(line)}catch(e){return}if(j.t){out.full+=j.t;onText(out.full)}else if(j.error)out.err=j.error;else if(j.via)out.via=j.via;else if(j.src||j.entry){out.src=j.src;out.entry=j.entry}}
     if(res.body&&res.body.getReader){
       var rd=res.body.getReader();
       try{for(;;){armStall();var c=await rd.read();if(c.done)break;buf+=dec.decode(c.value,{stream:true});var i;while((i=buf.indexOf("\n"))>=0){eat(buf.slice(0,i));buf=buf.slice(i+1)}}}
@@ -1107,7 +1109,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
       }else{var r0=await res.json();full=r0.text||""}
       if(stopped&&!full)throw new Error("stopped");
       var pa=parseAction(full||"…"),out=pa.text||"…";
-      clearInterval(tk);el.classList.remove("think");fill(el,out);if(pa.act)addAct(el,pa.act);if(rs&&rs.src&&(rs.src.length||rs.entry))addSrc(el,rs);if(voiceOn||vmOn)talk(out,resume);else resume();
+      clearInterval(tk);el.classList.remove("think");fill(el,out);if(pa.act)addAct(el,pa.act);if(rs&&rs.src&&(rs.src.length||rs.entry))addSrc(el,rs);if(rs&&rs.via){var vt=document.createElement("div");vt.className="via";vt.textContent="⚡ BACKUP AI · "+String(rs.via).slice(0,30);el.appendChild(vt)}if(voiceOn||vmOn)talk(out,resume);else resume();
       if(el.offsetHeight>log.clientHeight*.8)el.scrollIntoView({block:"start"});else log.scrollTop=log.scrollHeight;
       hist.push({role:"assistant",content:out});save();setTimeout(rg,50,true);
     }catch(e){

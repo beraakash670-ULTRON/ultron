@@ -48,3 +48,11 @@ Chats, notes and memory stay on each phone (no cloud sync). A different account 
 Menu > Profile (or tap your account card): name, gender, date of birth and phone number. It is saved on the phone only and cleared when a different account signs in. Only name, gender and age (never the date of birth or phone) are sent to the AI, and only while "Use my name, age and gender to personalise answers" is ticked.
 
 If SMS sign-in is set up (`PHONE_PROVIDER`), a signed-in user can also tap "Verify this number by SMS" under the phone field in the profile. Verification never signs anyone in; it only marks the number as verified on that phone. Each account can request 5 codes per day.
+
+## Backup AI (when Gemini is out of free quota)
+Set `GROQ_API_KEY` on Render (free key from console.groq.com > API Keys; no card needed). When every Gemini model is out of quota or down, ULTRON answers through Groq instead and labels the reply "BACKUP AI · Groq".
+- The backup is text only: it can't see photos or video frames, listen to voice messages, or search the web. It says so when that matters.
+- Free Groq limits are per model (about 30 requests a minute and roughly 1,000 a day at the time of writing; see Groq's Limits page).
+- Your messages go to Groq (another company) only while the backup is used.
+- Optional: `GROQ_MODEL` to choose a model. Any other OpenAI-compatible service also works: set `BACKUP_API_KEY`, `BACKUP_BASE` (for example `https://api.cerebras.ai/v1`), `BACKUP_MODEL` and optionally `BACKUP_NAME`.
+- `/auth/config` on your site lists the configured backups, so you can check the setup.

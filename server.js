@@ -320,6 +320,67 @@ async function handleAuth(req, res, url, send, ip) {
 }
 if (AUTH_ON && !process.env.SESSION_SECRET) console.log("accounts on (session secret derived from your keys)");
 
+// ---------------- Backup AI (used when every Gemini model is out of quota or down) ----------------
+// Any OpenAI-compatible service works. Easiest free one: Groq (set GROQ_API_KEY).
+const BACKUPS = [];
+if (process.env.GROQ_API_KEY) BACKUPS.push({ name: "Groq", base: (process.env.GROQ_BASE || "https://api.groq.com/openai/v1").replace(/\/+$/, ""), key: process.env.GROQ_API_KEY, models: process.env.GROQ_MODEL ? [process.env.GROQ_MODEL] : ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"] });
+if (process.env.BACKUP_API_KEY && process.env.BACKUP_BASE && process.env.BACKUP_MODEL) BACKUPS.push({ name: process.env.BACKUP_NAME || "Backup", base: process.env.BACKUP_BASE.replace(/\/+$/, ""), key: process.env.BACKUP_API_KEY, models: process.env.BACKUP_MODEL.split(",").map(x => x.trim()).filter(Boolean) });
+async function streamBackup(msgs, system, res) {
+  if (!BACKUPS.length) return false;
+  const last = msgs[msgs.length - 1] || {};
+  let closed = false;
+  res.on("close", () => { closed = true; });
+  const head = () => res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+  if ((last.media || []).some(x => /^audio\//.test(x.mime))) {   // a text-only backup cannot listen, so say so instead of guessing
+    head(); res.write(JSON.stringify({ via: "Backup AI" }) + "\n");
+    res.write(JSON.stringify({ t: "My main mind is out of free quota for now, and my backup can’t listen to voice messages. Type it instead, or try again after the limit resets." }) + "\n");
+    res.write(JSON.stringify({ done: true }) + "\n"); res.end(); return true;
+  }
+  const plain = msgs.slice(-20).map((m, i, a) => {
+    let c = m.content;
+    const n = (m.media || []).filter(x => /^image\//.test(x.mime)).length;
+    if (i === a.length - 1 && n) c += "\n\n(The user also attached " + n + " image(s) or video frame(s) that you cannot see right now.)";
+    return { role: m.role === "assistant" ? "assistant" : "user", content: c };
+  });
+  const sys = system + "\nNOTE: You are running on a backup AI right now. You cannot see images or hear audio, and live web search is not available. If the user needs those, say so briefly and offer what you can do.";
+  for (const p of BACKUPS) {
+    for (const model of p.models) {
+      let r;
+      try {
+        r = await fetch(p.base + "/chat/completions", {
+          method: "POST",
+          headers: { "content-type": "application/json", Authorization: "Bearer " + p.key },
+          signal: AbortSignal.timeout(60000),
+          body: JSON.stringify({ model, stream: true, max_tokens: 1500, messages: [{ role: "system", content: sys }, ...plain] })
+        });
+      } catch (e) { console.error("backup", p.name, model, e && e.name); continue; }
+      if (!r.ok) { const d = await r.json().catch(() => ({})); console.error("backup", p.name, model, r.status, d.error && d.error.message); continue; }
+      head(); res.write(JSON.stringify({ via: p.name }) + "\n");
+      let buf = "", sent = false;
+      try {
+        for await (const chunk of r.body) {
+          if (closed) break;
+          buf += Buffer.from(chunk).toString("utf8");
+          let i;
+          while ((i = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+            if (!line.startsWith("data:")) continue;
+            const d = line.slice(5).trim();
+            if (d === "[DONE]") continue;
+            let j; try { j = JSON.parse(d); } catch (e) { continue; }
+            const text = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+            if (text) { res.write(JSON.stringify({ t: text }) + "\n"); sent = true; }
+          }
+        }
+      } catch (e) { console.error("backup stream", p.name, e && e.message); res.write(JSON.stringify({ error: "the connection to the backup AI dropped" }) + "\n"); }
+      if (!sent && !closed) res.write(JSON.stringify({ t: "I couldn’t produce an answer to that. Try rephrasing." }) + "\n");
+      res.write(JSON.stringify({ done: true }) + "\n"); res.end();
+      return true;
+    }
+  }
+  return false;
+}
+
 http.createServer(async (req, res) => {
   const send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" }); res.end(JSON.stringify(obj)); };
   const url = req.url.split("?")[0];
@@ -332,7 +393,7 @@ http.createServer(async (req, res) => {
     });
   }
   if (req.method === "GET" && url === "/ping") { const w = authz(req); return send(200, { ok: true, auth: !!w, build: build(), user: w && w.sub && w.sub !== "owner" && w.sub !== "anon" ? { name: w.name, email: w.email, phone: w.phone } : null }); }
-  if (req.method === "GET" && url === "/auth/config") return send(200, { required: AUTH_ON, google: GOOGLE_ID || null, phone: !!PHONE_MODE, code: !!TOKEN, closed: CLOSED });
+  if (req.method === "GET" && url === "/auth/config") return send(200, { required: AUTH_ON, google: GOOGLE_ID || null, phone: !!PHONE_MODE, code: !!TOKEN, closed: CLOSED, backup: BACKUPS.map(b => b.name) });
   if (req.method === "GET" && FILES[url]) {
     const [f, type] = FILES[url];
     return fs.readFile(path.join(__dirname, f), (err, data) => {
@@ -376,8 +437,12 @@ http.createServer(async (req, res) => {
     const mem = Array.isArray(o2.mem) ? o2.mem.slice(0, 30).map(x => String(x).replace(/\s+/g, " ").slice(0, 200)) : [];
     const notes = Array.isArray(o2.notes) ? o2.notes.slice(0, 40).map(x => String(x).replace(/\s+/g, " ").slice(0, 100)) : [];
     if (o2.stream) {
-      const bad = await streamGemini(msgs, sysText(o2.persona, now, mem, notes, cleanProfile(o2.profile)), res, !!o2.search);
-      if (bad) return send(bad.status === 429 ? 429 : 502, { error: bad.error });
+      const system = sysText(o2.persona, now, mem, notes, cleanProfile(o2.profile));
+      const bad = await streamGemini(msgs, system, res, !!o2.search);
+      if (bad) {
+        if (await streamBackup(msgs, system, res)) return;
+        return send(bad.status === 429 ? 429 : 502, { error: bad.error });
+      }
       return;
     }
     const out = await askGemini(msgs, now, o2.persona, mem);
