@@ -56,3 +56,11 @@ Set `GROQ_API_KEY` on Render (free key from console.groq.com > API Keys; no card
 - Your messages go to Groq (another company) only while the backup is used.
 - Optional: `GROQ_MODEL` to choose a model. Any other OpenAI-compatible service also works: set `BACKUP_API_KEY`, `BACKUP_BASE` (for example `https://api.cerebras.ai/v1`), `BACKUP_MODEL` and optionally `BACKUP_NAME`.
 - `/auth/config` on your site lists the configured backups, so you can check the setup.
+
+## AI team (Gemini + Groq working together)
+With `GROQ_API_KEY` set, menu > **AI team** controls how the two AIs cooperate:
+- **Auto** (default): for real questions, Groq writes a quick draft and Gemini checks it for mistakes and gaps, then writes the final answer in ULTRON's voice. Short chat, questions about live information (news, weather, prices) and anything with photos or voice go to Gemini alone.
+- **Always**: both AIs work on every text message. **Off**: Gemini only.
+- The reply is labelled "Team · Groq drafted, Gemini checked", with a "See the first draft" button. If Gemini is out of quota, the draft itself is delivered as the answer.
+- If the draft is slow (12 seconds, adjustable with `DRAFT_TIMEOUT_MS`) or fails, Gemini simply answers alone.
+- Cost: one extra Groq request per team message. Photos and voice never go to Groq.

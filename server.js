@@ -116,7 +116,7 @@ async function askGemini(msgs, now, persona, mem) {
 
 // Streaming chat: forwards Gemini's reply to the app piece by piece (one JSON object per line).
 let searchOffUntil = 0;
-async function streamGemini(msgs, system, res, search) {
+async function streamGemini(msgs, system, res, search, pre) {
   const contents = msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [...(m.media || []).map(x => ({ inline_data: { mime_type: x.mime, data: x.data } })), { text: m.content }] }));
   let last = { status: 502, error: "upstream error" };
   let closed = false;
@@ -147,6 +147,7 @@ async function streamGemini(msgs, system, res, search) {
       break;
     }
     res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+    for (const l of pre || []) res.write(JSON.stringify(l) + "\n");
     let buf = "", sent = false, gm = null;
     try {
       for await (const chunk of r.body) {
@@ -325,6 +326,51 @@ if (AUTH_ON && !process.env.SESSION_SECRET) console.log("accounts on (session se
 const BACKUPS = [];
 if (process.env.GROQ_API_KEY) BACKUPS.push({ name: "Groq", base: (process.env.GROQ_BASE || "https://api.groq.com/openai/v1").replace(/\/+$/, ""), key: process.env.GROQ_API_KEY, models: process.env.GROQ_MODEL ? [process.env.GROQ_MODEL] : ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"] });
 if (process.env.BACKUP_API_KEY && process.env.BACKUP_BASE && process.env.BACKUP_MODEL) BACKUPS.push({ name: process.env.BACKUP_NAME || "Backup", base: process.env.BACKUP_BASE.replace(/\/+$/, ""), key: process.env.BACKUP_API_KEY, models: process.env.BACKUP_MODEL.split(",").map(x => x.trim()).filter(Boolean) });
+function bkBuild(msgs, system) {
+  const plain = msgs.slice(-20).map((m, i, a) => {
+    let c = m.content;
+    const n = (m.media || []).filter(x => /^image\//.test(x.mime)).length;
+    if (i === a.length - 1 && n) c += "\n\n(The user also attached " + n + " image(s) or video frame(s) that you cannot see right now.)";
+    return { role: m.role === "assistant" ? "assistant" : "user", content: c };
+  });
+  const sys = system + "\nNOTE: You are running on a backup AI right now. You cannot see images or hear audio, and live web search is not available. If the user needs those, say so briefly and offer what you can do.";
+  return { plain, sys };
+}
+// ---- AI team: one AI drafts, the other checks and writes the final answer ----
+async function backupDraft(msgs) {
+  if (!BACKUPS.length) return null;
+  const plain = msgs.slice(-8).map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
+  const sys = "You are a careful, knowledgeable assistant. Write a complete, accurate draft answer to the user's latest message, in the user's language. No greeting and no sign-off. If you are unsure of something, say so.";
+  for (const p of BACKUPS) {
+    for (const model of p.models) {
+      try {
+        const r = await fetch(p.base + "/chat/completions", {
+          method: "POST",
+          headers: { "content-type": "application/json", Authorization: "Bearer " + p.key },
+          signal: AbortSignal.timeout(+process.env.DRAFT_TIMEOUT_MS || 12000),
+          body: JSON.stringify({ model, stream: false, max_tokens: 900, temperature: 0.3, messages: [{ role: "system", content: sys }, ...plain] })
+        });
+        if (!r.ok) { console.error("draft", p.name, model, r.status); continue; }
+        const j = await r.json().catch(() => ({}));
+        const text = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "").trim();
+        if (text) return { text: text.slice(0, 6000), name: p.name };
+      } catch (e) { console.error("draft", p.name, model, e && e.name); if (e && e.name === "TimeoutError") return null; }
+    }
+  }
+  return null;
+}
+function teamApplies(msgs, mode) {
+  const last = msgs[msgs.length - 1] || {};
+  if ((last.media || []).length) return false;
+  const text = String(last.content || "");
+  if (mode === "on") return text.length >= 2;
+  return text.length >= 25 && !/\b(today|tonight|latest|news|weather|score|price|stock|current|live|right now)\b/i.test(text);
+}
+const secondOpinion = d => "\n\nSECOND OPINION: A colleague AI drafted this answer to the user's latest message:\n\"\"\"\n" + d + "\n\"\"\"\nCheck it for mistakes and gaps (use your own knowledge and tools if needed), then write the best final answer in your own voice and persona. Keep what is right and fix what is wrong. Never mention the draft or a colleague.";
+function sendText(res, via, text) {
+  res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+  res.write(JSON.stringify({ via }) + "\n"); res.write(JSON.stringify({ t: text }) + "\n"); res.write(JSON.stringify({ done: true }) + "\n"); res.end();
+}
 async function streamBackup(msgs, system, res) {
   if (!BACKUPS.length) return false;
   const last = msgs[msgs.length - 1] || {};
@@ -336,13 +382,7 @@ async function streamBackup(msgs, system, res) {
     res.write(JSON.stringify({ t: "My main mind is out of free quota for now, and my backup can’t listen to voice messages. Type it instead, or try again after the limit resets." }) + "\n");
     res.write(JSON.stringify({ done: true }) + "\n"); res.end(); return true;
   }
-  const plain = msgs.slice(-20).map((m, i, a) => {
-    let c = m.content;
-    const n = (m.media || []).filter(x => /^image\//.test(x.mime)).length;
-    if (i === a.length - 1 && n) c += "\n\n(The user also attached " + n + " image(s) or video frame(s) that you cannot see right now.)";
-    return { role: m.role === "assistant" ? "assistant" : "user", content: c };
-  });
-  const sys = system + "\nNOTE: You are running on a backup AI right now. You cannot see images or hear audio, and live web search is not available. If the user needs those, say so briefly and offer what you can do.";
+  const { plain, sys } = bkBuild(msgs, system);
   for (const p of BACKUPS) {
     for (const model of p.models) {
       let r;
@@ -438,8 +478,11 @@ http.createServer(async (req, res) => {
     const notes = Array.isArray(o2.notes) ? o2.notes.slice(0, 40).map(x => String(x).replace(/\s+/g, " ").slice(0, 100)) : [];
     if (o2.stream) {
       const system = sysText(o2.persona, now, mem, notes, cleanProfile(o2.profile));
-      const bad = await streamGemini(msgs, system, res, !!o2.search);
+      const tmode = o2.team === "off" ? "off" : o2.team === "on" ? "on" : "auto";
+      const draft = BACKUPS.length && tmode !== "off" && teamApplies(msgs, tmode) ? await backupDraft(msgs) : null;
+      const bad = await streamGemini(msgs, draft ? system + secondOpinion(draft.text) : system, res, !!o2.search, draft ? [{ via: "Team · " + draft.name + " drafted, Gemini checked" }, { draft: draft.text.slice(0, 4000) }] : null);
       if (bad) {
+        if (draft) return sendText(res, draft.name, draft.text);
         if (await streamBackup(msgs, system, res)) return;
         return send(bad.status === 429 ? 429 : 502, { error: bad.error });
       }
