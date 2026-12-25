@@ -64,3 +64,6 @@ With `GROQ_API_KEY` set, menu > **AI team** controls how the two AIs cooperate:
 - The reply is labelled "Team · Groq drafted, Gemini checked", with a "See the first draft" button. If Gemini is out of quota, the draft itself is delivered as the answer.
 - If the draft is slow (12 seconds, adjustable with `DRAFT_TIMEOUT_MS`) or fails, Gemini simply answers alone.
 - Cost: one extra Groq request per team message. Photos and voice never go to Groq.
+
+## Getting updates onto the phone
+After you upload new files to GitHub and Render says Live, open ULTRON: an "Update" banner appears. If it doesn't, menu > **Check for updates** loads the newest version immediately and keeps your chats. The build number in that row (and in the menu header) tells you which version the phone is running; `https://YOUR-ADDRESS/ping` shows the build the server has. If the two differ, the phone is behind; if they match but you expected something newer, Render hasn't redeployed yet.

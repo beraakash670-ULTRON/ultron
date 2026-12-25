@@ -474,19 +474,18 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     <button id="m-fx" type="button"></button>
     <button id="m-new" type="button">New chat</button>
     <button id="m-export" type="button">Export chat as text</button>
+    <button id="m-upd" type="button"></button>
     <button id="clr" type="button">Clear chat</button>
   </div>
   <button id="m-close" type="button">Close</button>
 </div></div>
 <div id="wn" hidden><div class="sheet">
-  <h3>PATCH 4.0 · ACCOUNTS</h3>
+  <h3>PATCH 4.1 · AI TEAM</h3>
   <ul>
-    <li><b>Sign in with Google or your phone number</b>. Your account shows at the top of the menu, with Sign out.</li>
-    <li><b>Private by default</b>: chats, notes and memory stay on this phone, and a different account starts clean.</li>
-    <li><b>Neural background</b>: a living network behind the chat. Switch it off with Effects in the menu.</li>
-    <li><b>Boot sequence and live readouts</b>: core, search, voice and memory status on the welcome screen.</li>
-    <li><b>HUD details</b>: corner brackets, scanlines, a hologram sweep on the face and a typing cursor while ULTRON writes.</li>
-    <li><b>Voice mode</b> now has orbiting rings around the eye.</li>
+    <li><b>Two AIs, one answer</b>: Groq drafts, Gemini checks and writes the final reply. Change it with AI team in the menu.</li>
+    <li><b>Backup AI</b>: if Gemini runs out of free quota, Groq answers instead.</li>
+    <li><b>Profile</b> with name, gender, date of birth and a phone number you can verify by SMS.</li>
+    <li><b>Check for updates</b> in the menu: updates the app on the spot without losing your chats.</li>
   </ul>
   <button id="wnx" type="button">Got it</button>
 </div></div>
@@ -1180,6 +1179,19 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   function checkBuild(j){if(j&&j.build){latest=j.build;if(curBuild&&j.build!==curBuild&&j.build!==dismissed)$("upd").hidden=false}}
   $("ux").onclick=function(){dismissed=latest;$("upd").hidden=true};
   $("ub").onclick=function(){location.replace("/?fresh="+Date.now())};
+  ICON.sync=SV('<path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/>');
+  async function forceUpdate(){
+    var b=$("m-upd");b.textContent="Checking…";
+    var j=null;
+    try{j=await(await _fetch("/ping",{cache:"no-store"})).json()}catch(e){b.textContent="Can’t reach the server. Try again in a minute.";setTimeout(syncMenu,3500);return}
+    if(j&&j.build&&curBuild&&j.build===curBuild){b.textContent="Already up to date (build "+curBuild.slice(0,7)+"). If you expected something newer, the server hasn’t redeployed yet.";setTimeout(syncMenu,6000);return}
+    b.textContent="Updating…";
+    try{var rs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<rs.length;i++)await rs[i].unregister()}catch(e){}
+    try{var ks=await caches.keys();for(var k=0;k<ks.length;k++)await caches.delete(ks[k])}catch(e){}
+    location.replace("/?fresh="+Date.now());
+  }
+  $("m-upd").onclick=forceUpdate;
+  setInterval(function(){if(!document.hidden)warm()},180000);
   var cfg={persona:"villain",lang:"en-IN"};
   try{Object.assign(cfg,JSON.parse(localStorage.getItem("ultron:cfg")||"{}"))}catch(e){}
   function saveCfg(){try{localStorage.setItem("ultron:cfg",JSON.stringify(cfg))}catch(e){}}
@@ -1315,7 +1327,7 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
     T("m-size","type","Text size",SZ[cfg.size||"m"],false);
     var hasTeam=!!(authCfg&&authCfg.backup&&authCfg.backup.length);$("m-team").hidden=!hasTeam;
     if(hasTeam)T("m-team","team","AI team",TM[cfg.team||"auto"],(cfg.team||"auto")!=="off");
-    R("m-prof","user","Profile",profDone()+"/4");R("m-mem","mark","Memory",mem.length);R("m-notes","note","Notes",notes.length);R("m-chats","chat","Past chats",chats.length);
+    R("m-prof","user","Profile",profDone()+"/4");R("m-upd","sync","Check for updates",(curBuild||"").slice(0,7));R("m-mem","mark","Memory",mem.length);R("m-notes","note","Notes",notes.length);R("m-chats","chat","Past chats",chats.length);
     R("m-fx","bolt","Effects",cfg.fx===false?"Off":"On");R("m-new","plus","New chat");R("m-export","down","Export chat as text");R("clr","trash","Clear chat");hudDraw();
   }
   $("mn").onclick=function(){syncMenu();$("menu").hidden=false};
@@ -1416,7 +1428,8 @@ textarea::placeholder{font-family:var(--mono);letter-spacing:.04em;font-size:14p
   renderAcct();loadAuthCfg();
   function greet(){var h=new Date().getHours(),g=h<5?"Burning the midnight oil":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night",p=document.querySelector("#hero p");if(p)p.textContent=g+(prof.name?", "+prof.name.split(" ")[0]:"")+". Type, speak, or show me something."}
   greet();
-  var PATCH="4.0";
+  var PATCH="4.1";
+  var vb=document.querySelector(".ver");if(vb)vb.textContent=PATCH;
   function wnClose(){$("wn").hidden=true;try{localStorage.setItem("ultron:patch",PATCH)}catch(e){}}
   $("wnx").onclick=wnClose;$("wn").onclick=function(e){if(e.target===this)wnClose()};
   document.querySelector(".about").onclick=function(){$("menu").hidden=true;$("wn").hidden=false};
